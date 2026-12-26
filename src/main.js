@@ -2,6 +2,7 @@
 
 import { RHYTHMS, rhythm, setup } from './content/rhythms.js';
 import { Maps } from './core/conduction.js';
+import { isChest, leadName, shownWith } from './core/leads.js';
 import { read, write } from './core/link.js';
 import { Session } from './core/session.js';
 import { makeStrip } from './core/strip.js';
@@ -76,6 +77,8 @@ function refresh(what) {
     save();
   }
   if (what === 'lead') {
+    // The chest leads are best seen from a little above.
+    if (isChest(session.lead) !== chest) heart?.turnTo((chest = isChest(session.lead)) ? 'chest' : open ? 'open' : 'front');
     controls.lead();
     six.lead();
     save();
@@ -86,7 +89,7 @@ function refresh(what) {
   goals.check();
 }
 
-let dirty = true;
+let dirty = true, chest = false;
 session.onChange(refresh);
 
 // The trace is also a way through time.
@@ -136,7 +139,8 @@ const quiz = new Quiz(maps, {
   onShow: (base, rate) => {
     controls.choose(null);
     session.start(base, { ...setup(base), rate });
-    session.setLead(base.lead ?? 60);
+    session.setLead(60);
+    session.suit(base.lead);
     controls.play(true);
     $('heart').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
   },
@@ -146,8 +150,9 @@ function openLink() {
   const link = read(location.hash, RHYTHMS, setup);
   if (!link) return false;
   session.start(link.base, link.settings);
-  session.setLead(link.lead ?? link.base.lead ?? 60);
-  setOpen(link.open);
+  session.setLead(link.lead ?? 60);
+  if (link.lead === null) session.suit(link.base.lead);
+  setOpen(link.open, !isChest(session.lead));
   return true;
 }
 addEventListener('hashchange', openLink);
@@ -192,7 +197,9 @@ function frame(now) {
   if (!dirty) return;
   dirty = false;
   if (seen.get(trace)) {
-    page = drawStrip(trace, session.strip, { rows: [{ angle: session.lead, name: '' }], t: session.t, letters: true });
+    const rows = shownWith(session.lead, session.name).map((lead) => ({ lead, name: leadName(lead) }));
+    trace.classList.toggle('pair', rows.length > 1);
+    page = drawStrip(trace, session.strip, { rows, t: session.t, letters: true });
   }
   if (seen.get($('six'))) six.draw();
 }

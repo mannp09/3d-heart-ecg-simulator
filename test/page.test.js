@@ -27,7 +27,9 @@ test('a link brings back exactly what was set up', () => {
     assert.deepEqual(link.settings, settings);
     assert.equal(link.lead, -30);
     assert.equal(link.open, true);
+    assert.equal(read(write({ base, settings, lead: 'V4', open: false }), RHYTHMS, setup).lead, 'V4');
   }
+  assert.equal(read('#rhythm=normal&lead=V7', RHYTHMS, setup).lead, null);
 });
 
 test('a broken link is ignored, piece by piece', () => {
@@ -72,6 +74,17 @@ test('evidence points at real waves and states real numbers', () => {
     assert.equal(wavesP(strip).find((p) => p.t === from).through, false);
     assert.ok(beatsOf(strip).every((b) => b.from !== from));
   }
+});
+
+test('the lead follows a rhythm that is read in the chest leads, and comes back after', () => {
+  const session = start();
+  session.suit('V1');
+  assert.equal(session.lead, 'V1');
+  session.suit(undefined);
+  assert.equal(session.lead, 60);
+  session.setLead('V3');
+  session.suit(undefined);
+  assert.equal(session.lead, 'V3');
 });
 
 test('one beat goes through its moments in order', () => {

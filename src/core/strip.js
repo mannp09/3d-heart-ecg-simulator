@@ -17,13 +17,27 @@ export const ramp = (x) => 1 / (1 + Math.exp(-1.7 * x));
 /** Cells stay active for less time when beats come faster. */
 const shorten = (gap) => Math.cbrt(Math.min(Math.max(gap, 280), 1300) / 1000);
 
+/** When nearly all of the ventricles have let go again after a wave, counted from its start. */
+function recovered(tissue, { time }, scale) {
+  const over = [];
+  for (let n = 0; n < tissue.count; n++) if (tissue.ventricle[n] && time[n] < Infinity) over.push(time[n] + tissue.stays[n] * scale);
+  return Float32Array.from(over).sort()[Math.floor(over.length * 0.99)];
+}
+
 /** Every firing of every cube, grouped by cube. */
 function gather(tissue, { beats, loose, beat }, from, to) {
   const waves = []; // each a set of [cube, time] pairs, oldest first
   const last = { A: null, V: null };
-  for (const { chamber, map, t } of beats) {
+  const over = new Map(); // the same for beats of the same shape and pace
+  for (const one of beats) {
+    const { chamber, map, t } = one;
     const gap = last[chamber] === null ? beat : t - last[chamber];
     last[chamber] = t;
+    if (chamber === 'V') {
+      const scale = shorten(gap), key = `${map.name} ${scale.toFixed(3)}`;
+      if (!over.has(key)) over.set(key, recovered(tissue, map, scale));
+      one.over = over.get(key);
+    }
     if (t > from - 1500 && t < to) waves.push({ map, start: t - from, kind: chamber === 'V' ? 1 : 0, scale: shorten(gap) });
   }
   const stray = loose.filter(({ t }) => t > from - 1500 && t < to);
@@ -112,7 +126,7 @@ export function arrow(tissue, fires, samples) {
 /** The stretch between two moments that match best, so the loop has no visible seam. */
 export function loop(marks, least = 8000, most = 13000) {
   let best = null;
-  const [first] = marks.filter(({ t }) => t >= WARM);
+  const [first] = marks.filter(({ t, opens }) => t >= WARM && opens);
   if (!first) return null;
   for (const { t, state } of marks) {
     if (t - first.t < least || t - first.t > most) continue;
@@ -124,7 +138,7 @@ export function loop(marks, least = 8000, most = 13000) {
 
 export function makeStrip(settings, maps) {
   const { warm, length: most } = CHAOS;
-  const all = run(settings, maps, settings.fibrillation ? warm + most : WARM + 14000);
+  const all = run(settings, maps, settings.fibrillation ? warm + most : WARM + 20000);
   const span = settings.fibrillation ? { from: warm, to: warm + most } : loop(all.marks);
   const { from, to } = span;
   // Start a touch early, so the first P wave is whole.

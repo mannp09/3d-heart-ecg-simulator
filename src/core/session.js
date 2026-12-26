@@ -2,7 +2,7 @@
 // of its own; the page tells it how much time has passed.
 
 import { HEALTHY, RATE } from './rhythm.js';
-import { wrap } from './leads.js';
+import { isChest, wrap } from './leads.js';
 import { beatSpans } from './moment.js';
 import { nameOf } from './naming.js';
 import { makeStrip } from './strip.js';
@@ -53,9 +53,17 @@ export class Session {
     this.tell('strip');
   }
 
-  setLead(angle) {
-    this.lead = Math.round(wrap(angle));
+  /** An angle for a limb lead, or the name of a chest lead. */
+  setLead(lead) {
+    this.lead = isChest(lead) ? lead : Math.round(wrap(lead));
     this.tell('lead');
+  }
+
+  /** Turn to the lead a rhythm is read in, and back again for one that needs no special lead. */
+  suit(lead) {
+    if (lead === undefined && this.lead !== this.suited) return;
+    this.setLead(lead ?? 60);
+    this.suited = lead === undefined ? undefined : this.lead;
   }
 
   seek(t) {

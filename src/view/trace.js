@@ -1,7 +1,7 @@
 // Draws a strip of ECG on dark paper.
 
 import { trace } from '../core/leads.js';
-import { recovery } from '../core/measure.js';
+import { recovery, wavesP } from '../core/measure.js';
 import { DT } from '../core/strip.js';
 import { paper } from './dom.js';
 
@@ -12,8 +12,14 @@ const BLUE = '#2997ff';
 const MARK = '#ffbd45';
 const FONT = 'Manrope, system-ui, sans-serif';
 
+/** Some P waves lead to a beat and some do not, so the pattern takes several beats to show. */
+const skips = (strip) => {
+  const waves = wavesP(strip).slice(0, -1);
+  return waves.some((p) => p.through) && waves.some((p) => !p.through);
+};
+
 /** Seconds of strip that fit a width without squeezing the beats together. */
-const secondsFor = (width, strip) => Math.min(Math.max(width / 118, 2.8), 6, strip.length / 1000);
+const secondsFor = (width, strip) => Math.min(Math.max(width / 118, skips(strip) ? 4.4 : 2.8), 6, strip.length / 1000);
 
 /** The page of the strip a moment is on. The last page ends with the strip. */
 function pageFrom(strip, t, seconds) {
@@ -22,8 +28,9 @@ function pageFrom(strip, t, seconds) {
 }
 
 /** Highest and lowest points, so a trace always fits its row. */
-const extent = (values) => {
-  let lo = -0.25, hi = 0.6;
+const extent = (values, chaos) => {
+  // Fibrillation in the ventricles is small, so it gets a closer look.
+  let [lo, hi] = chaos === 'ventricles' ? [-0.2, 0.2] : [-0.25, 0.6];
   for (const v of values) {
     if (v < lo) lo = v;
     if (v > hi) hi = v;
@@ -61,7 +68,7 @@ export function curve(c, values, { from, to, perMs, zero, perMv }) {
 }
 
 /**
- * Paint rows of leads. rows are [{ angle, name }]. t is the moment shown, or
+ * Paint rows of leads. rows are [{ lead, name }]. t is the moment shown, or
  * null when the whole strip is on show. marks come from core/evidence.js.
  */
 export function drawStrip(canvas, strip, { rows, t = null, letters = false, marks = [] }) {
@@ -76,9 +83,9 @@ export function drawStrip(canvas, strip, { rows, t = null, letters = false, mark
   const each = (h - foot) / rows.length;
   c.lineJoin = c.lineCap = 'round';
 
-  rows.forEach(({ angle, name }, k) => {
-    const values = trace(strip.arrow, angle);
-    const [lo, hi] = extent(values);
+  rows.forEach(({ lead, name }, k) => {
+    const values = trace(strip.arrow, lead);
+    const [lo, hi] = extent(values, strip.chaos);
     const [top, bottom] = [k * each, (k + 1) * each - (rows.length > 1 ? 8 : 0)];
     const perMv = Math.min((bottom - top - 26) / (hi - lo), (bottom - top) * 0.52);
     const zero = top + 16 + hi * perMv + (bottom - top - 26 - (hi - lo) * perMv) / 2;
@@ -123,16 +130,20 @@ function drawLetters(c, strip, { from, to, perMs, y }) {
   const V = strip.beats.filter((b) => b.chamber === 'V');
   const buried = V.every((b) => b.own) && strip.length / V.length < 600;
   const letters = [];
-  const put = (text, t) => t > from + 40 && t < to - 40 && letters.push({ text, x: (t - from) * perMs, half: c.measureText(text).width / 2 });
-  for (const { chamber, t, map, own } of strip.beats) {
+  const put = (text, t) => t > from + 20 && t < to - 40 && letters.push({ text, x: (t - from) * perMs, half: c.measureText(text).width / 2 });
+  for (const { chamber, t, map, over, own } of strip.beats) {
     if (chamber === 'V') put('QRS', t + map.last / 2);
-    // Nor does a P wave that falls on a QRS.
-    else if (!buried && !strip.beats.some((b) => b.chamber === 'V' && Math.abs(b.t - t) < 180 && b.t < t + 100)) put('P', t + map.last / 2);
-    if (chamber === 'V' && !own && !strip.chaos) put('T', recovery(strip, { t, map }).top);
+    // Nor does a P wave that falls on a QRS, or on the big T wave of a beat that started below.
+    else if (!buried && !strip.beats.some((b) => b.chamber === 'V' && b.t < t + 100 && t - b.t < (b.own ? 420 : 180))) put('P', t + map.last * 0.3);
+    if (chamber === 'V' && !own && !strip.chaos) put('T', recovery(strip, { t, map, over }).top);
   }
   // Where two would touch, the QRS stays and the smaller wave goes unnamed.
   const drawn = [];
   for (const one of letters.sort((a, b) => (b.text === 'QRS') - (a.text === 'QRS'))) {
+    // A P that would touch its QRS moves over a little.
+    const next = one.text === 'P' && drawn.find((two) => two.text === 'QRS' && two.x > one.x && two.x - one.x < one.half + two.half + 3);
+    if (next) one.x = next.x - one.half - next.half - 4;
+    one.x = Math.max(one.x, one.half + 1);
     if (drawn.some((two) => Math.abs(one.x - two.x) < one.half + two.half + 3)) continue;
     drawn.push(one);
     c.fillText(one.text, one.x, y);

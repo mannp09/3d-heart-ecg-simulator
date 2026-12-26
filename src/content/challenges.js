@@ -47,7 +47,7 @@ export const CHALLENGES = [
   },
   {
     id: 'wide', name: 'Widen The QRS',
-    ask: 'Get the QRS past 120 ms while every P wave still leads to a beat.',
+    ask: 'Get the QRS to 120 ms or wider while every P wave still leads to a beat.',
     why: 'With one bundle out, half of the ventricles have to wait for the wave to walk through muscle, which is several times slower than the wiring.',
     done: ({ strip }) => summary(strip).qrs >= 120 && summary(strip).pr !== null && wavesP(strip).slice(0, -1).every((p) => p.through),
   },

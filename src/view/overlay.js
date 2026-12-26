@@ -1,8 +1,8 @@
-// The ring of leads around the heart, the electric arrow in the middle, and the
+// The ring of limb leads around the heart, or the row of chest leads in front of it, the electric arrow in the middle, and the
 // shadow it throws on the chosen lead. The length of that shadow is the ECG.
 
 import * as THREE from '../../vendor/three/three.module.min.js';
-import { direction, LEADS, nearLead } from '../core/leads.js';
+import { CHEST, direction, isChest, LEADS, nearLead } from '../core/leads.js';
 import { DT } from '../core/strip.js';
 import { paper } from './dom.js';
 
@@ -11,7 +11,7 @@ const RADIUS = 90;
 const PER_MV = 46; // millimeters of arrow for each millivolt
 const BLUE = '#2997ff';
 
-const onRing = (angle, r = RADIUS) => direction(angle).map((v, k) => MIDDLE[k] + v * r);
+const onRing = (lead, r = RADIUS) => direction(lead).map((v, k) => MIDDLE[k] + v * r);
 
 export class Overlay {
   constructor(canvas, handle, heart, session) {
@@ -23,7 +23,7 @@ export class Overlay {
       handle.setPointerCapture(e.pointerId);
       this.dragging = true;
       // Seen from the side the ring is a line, so come round to a face of it.
-      if (Math.abs(heart.camera.position.z) < 200) heart.turnTo('front');
+      if (!isChest(session.lead) && Math.abs(heart.camera.position.z) < 200) heart.turnTo('front');
     });
     handle.addEventListener('pointermove', (e) => this.dragging && this.drag(e));
     for (const kind of ['pointerup', 'pointercancel']) handle.addEventListener(kind, () => (this.dragging = false));
@@ -31,12 +31,23 @@ export class Overlay {
       const step = { ArrowRight: 5, ArrowDown: 5, ArrowLeft: -5, ArrowUp: -5, PageDown: 30, PageUp: -30 }[e.key];
       if (!step) return;
       e.preventDefault();
-      session.setLead(session.lead + step);
+      const at = CHEST.findIndex(({ id }) => id === session.lead);
+      if (at < 0) session.setLead(session.lead + step);
+      else session.setLead(CHEST[Math.min(Math.max(at + Math.sign(step), 0), 5)].id);
     });
   }
 
   drag({ clientX, clientY }) {
     const box = this.canvas.getBoundingClientRect();
+    if (isChest(this.session.lead)) {
+      const far = CHEST.map(({ id }) => {
+        const [x, y] = this.heart.project(onRing(id));
+        return Math.hypot(clientX - box.left - x, clientY - box.top - y);
+      });
+      const { id } = CHEST[far.indexOf(Math.min(...far))];
+      if (id !== this.session.lead) this.session.setLead(id);
+      return;
+    }
     const spot = new THREE.Vector2(((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2);
     this.ray.setFromCamera(spot, this.heart.camera);
     const hit = this.ray.ray.intersectPlane(this.plane, new THREE.Vector3());
@@ -52,15 +63,29 @@ export class Overlay {
     const at = (p) => heart.project(p);
     c.lineCap = 'round';
 
+    const chest = isChest(lead);
     c.beginPath();
-    for (let a = 0; a <= 360; a += 5) c.lineTo(...at(onRing(a)));
+    if (chest) for (const { id } of CHEST) c.lineTo(...at(onRing(id)));
+    else for (let a = 0; a <= 360; a += 5) c.lineTo(...at(onRing(a)));
     c.strokeStyle = 'rgb(255 255 255 / 0.20)';
     c.lineWidth = 1;
     c.stroke();
     c.font = '600 12px Manrope, system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    for (const { id, angle } of LEADS) {
+    if (chest) for (const { id } of CHEST) {
+      const [x, y] = at(onRing(id));
+      c.beginPath();
+      c.arc(x, y, 5, 0, 7);
+      c.fillStyle = '#fff';
+      c.fill();
+      c.shadowColor = '#000';
+      c.shadowBlur = 5;
+      if (id !== lead) c.fillText(id, x, y + 16);
+      else c.fillText(id, x, y + 30);
+      c.shadowBlur = 0;
+    }
+    else for (const { id, angle } of LEADS) {
       const [a, b] = [at(onRing(angle, RADIUS - 2)), at(onRing(angle, RADIUS + 2))];
       c.beginPath();
       c.moveTo(...a);
@@ -74,7 +99,7 @@ export class Overlay {
 
     const middle = at(MIDDLE);
     c.beginPath();
-    c.moveTo(...at(onRing(lead + 180)));
+    c.moveTo(...at(chest ? MIDDLE : onRing(lead + 180)));
     c.lineTo(...at(onRing(lead)));
     c.setLineDash([3, 5]);
     c.strokeStyle = 'rgb(41 151 255 / 0.75)';
@@ -84,8 +109,8 @@ export class Overlay {
 
     const n = Math.min(Math.round(t / DT), strip.samples - 1);
     const now = strip.arrow.map((axis) => axis[n]);
-    const [dx, dy] = direction(lead);
-    const share = now[0] * dx + now[1] * dy;
+    const [dx, dy, dz] = direction(lead);
+    const share = now[0] * dx + now[1] * dy + now[2] * dz;
     const tip = at(now.map((v, k) => MIDDLE[k] + v * PER_MV));
     const foot = at(onRing(lead, share * PER_MV));
     if (Math.abs(share) > 0.03) {

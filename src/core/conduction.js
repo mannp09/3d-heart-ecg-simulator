@@ -15,7 +15,7 @@ export const PLACES = {
   av: spot(-6, 17, 5),
   his: spot(4, 20, 3),
   leftExits: [[spot(12, 19, 2), 0], [spot(14, -14, -14), 4], [spot(14, -14, 14), 4]],
-  rightExits: [[spot(46, 34, 4), 6]],
+  rightExits: [[spot(46, 34, 4), 5], [spot(24, 33, 0), 8]],
   early: spot(8, 40, -24), // an extra beat, from below the lung valve
   tachycardia: spot(52, -14, 14), // a circuit low in the left wall
   escape: spot(48, 6, 14), // a slow backup, low in the septum

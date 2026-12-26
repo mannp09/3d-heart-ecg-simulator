@@ -22,21 +22,22 @@ export const PART_WORDS = {
   left: {
     name: 'Left Bundle', full: 'Left Bundle Branch',
     job: 'Feeds the left ventricle, the big one that pumps to the whole body. It spreads into a net of fast fibers that sets off the inner wall almost at once.',
-    slow: 'The left side starts a little late. The QRS stretches, but not far enough to call it a block.',
-    blocked: 'The left ventricle waits for the wave to creep over from the right. The QRS widens past 120 ms.',
+    slow: 'The left side starts a little late, so the wave crosses the wall between the ventricles the wrong way at first. The change is small, and not enough to call it a block.',
+    blocked: 'The left ventricle waits for the wave to creep over from the right. The QRS widens to 120 ms or more. Look at V1 and V6.',
   },
   right: {
     name: 'Right Bundle', full: 'Right Bundle Branch',
     job: 'A thin cable down the right side of the wall between the ventricles, feeding the one that pumps to the lungs.',
     slow: 'The right side starts a little late. The change is small: the left side is still working when the right one catches up.',
-    blocked: 'The right ventricle goes last, by itself. That late wave points to the right, so lead I dips at the end.',
+    blocked: 'The right ventricle goes last, by itself. That late wave points to the right, so V1 gets a second peak and lead I dips at the end.',
   },
 };
 
 /** Words for wirings that are not one of the listed rhythms. */
 export const OTHER = {
   mixed: { full: 'Your Own Wiring', cause: 'More than one part is changed. Real hearts do this too.', see: 'Check each piece by itself: is there a P wave, does it lead to a QRS, how long is the gap, and how wide is the QRS?' },
-  mild: { full: 'A Small Delay', cause: 'One part is slower than it should be, but every number is still inside the normal range.', see: 'Compare it with Normal. The difference is a few hundredths of a second.' },
+  mild: { full: 'A Small Delay', cause: 'One part is slower than it should be, but not by enough to count as a block.', see: 'Compare it with Normal. The difference is a few hundredths of a second.' },
   backup: { full: 'Junctional Backup', cause: 'The sinus node is silent or too slow, so a pacemaker beside the AV node has taken over.', see: 'Narrow, even QRS complexes at a little over 40 a minute, with no P wave leading to them.' },
+  twoToOne: { full: 'Second-Degree AV Block, 2:1', cause: 'Every second wave finds the AV node still resting, so only half of them get through.', see: 'Two P waves for each QRS. With every other beat lost there are never two PR intervals in a row to compare, so the strip alone cannot say Mobitz I or Mobitz II.' },
   completeLow: { full: 'Complete Block, Low Down', cause: 'The block sits below the junction, so only the ventricles are left to pace themselves.', see: 'P waves march on alone. The QRS complexes are wide and come only about 33 times a minute.' },
 };

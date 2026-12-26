@@ -9,16 +9,18 @@ export const MIN = [-63.75, -63.75, -56.25];
 export const SIZE = [54, 48, 44];
 
 const FAST = 3; // how deep the fast inner layer goes, in millimeters
-const FROM = 0; // and how far past the valves it starts
+const FROM = 6; // and how far past the valves it starts, since the base fires last
+const RIGHT_SOONER = 12; // milliseconds: the right ventricle's muscle recovers a little before the left's
 
 /** How long a ventricular cell stays active, at 60 beats a minute. */
 function activeFor(x, y, z) {
   // Shorter on the outside and at the tip, so recovery runs outside in. This
   // is why the T wave points the same way as the QRS.
-  const inner = Math.min(Math.max(leftCavity(x, y, z), 0), Math.max(rightCavity(x, y, z), 0));
+  const [left, right] = [Math.max(leftCavity(x, y, z), 0), Math.max(rightCavity(x, y, z), 0)];
+  const inner = Math.min(left, right);
   const outer = Math.max(-ventricles(x, y, z), 0);
   const across = inner / (inner + outer + 1e-6);
-  return 312 - 34 * across - 18 * clamp(depthOf(x, y, z) / 80, 0, 1);
+  return 312 - 34 * across - 18 * clamp(depthOf(x, y, z) / 80, 0, 1) - (right < left ? RIGHT_SOONER : 0);
 }
 
 export function buildTissue() {

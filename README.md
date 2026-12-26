@@ -13,9 +13,9 @@ For learning only. It is a simplified model, not a medical device, and not medic
 ## What You Can Do
 
 - **Watch one beat slowly.** At a quarter or a twentieth of real speed you can see the atria fire, the AV node wait, and the ventricles light up from the inside. Tap anywhere on the trace to take the heart to that moment.
-- **Turn the lead.** Drag the blue arrow around the heart. The white arrow is the heart's electricity right now, and its shadow on the lead is the height of the trace.
+- **Look from twelve leads.** Pick any limb or chest lead, or drag the blue arrow around the heart. Bundle branch blocks show V1 and V6 together, which is how they are read. The white arrow is the heart's electricity right now, and its shadow on the lead is the height of the trace.
 - **Break the wiring.** Tap the SA node, AV node, His bundle or either bundle branch, and slow it or block it. The name of the rhythm follows from what comes out.
-- **Go through twelve rhythms.** Normal, fast and slow sinus, first-degree block, Wenckebach, complete block, left and right bundle branch block, an early ventricular beat, atrial fibrillation, ventricular tachycardia and ventricular fibrillation.
+- **Go through thirteen rhythms.** Normal, fast and slow sinus, first-degree block, both kinds of second-degree block (Mobitz I, also called Wenckebach, and Mobitz II), complete block, left and right bundle branch block, an early ventricular beat, atrial fibrillation, ventricular tachycardia and ventricular fibrillation.
 - **Meet six small goals.** Catch the pause in the AV node, turn the trace upside down, drop a beat without blocking anything.
 - **Take the quiz.** Name the rhythm, and the answer marks the evidence on the strip, measured from that strip.
 - **Share it.** The address holds the rhythm, rate, wiring, lead and view.
@@ -32,9 +32,9 @@ For learning only. It is a simplified model, not a medical device, and not medic
 delay = shortest + tired * exp(-(time since last beat - rest) / fade)
 ```
 
-That one line gives first-degree block at 66 beats a minute and Wenckebach at 92, with the same slow node. Backup pacemakers in the junction and the ventricles step in when nothing has reached them for long enough.
+That one line gives first-degree block at 66 beats a minute and Mobitz I at 80, with the same slow node. Mobitz II is a different fault: the His bundle loses single beats without warning. Which beats it loses is the one thing here that is set by hand. Backup pacemakers in the junction and the ventricles step in when nothing has reached them for long enough.
 
-**The ECG.** Every cube has a voltage that switches on, holds, and lets go. The heart's electric arrow is the sum of each voltage times the direction that cube faces, which cancels everywhere except at the surface of the muscle. A lead is that arrow measured along one direction, so I + III = II at every sample. The T wave points up because the outside of the wall recovers first.
+**The ECG.** Every cube has a voltage that switches on, holds, and lets go. The heart's electric arrow is the sum of each voltage times the direction that cube faces, which cancels everywhere except at the surface of the muscle. A limb lead is that arrow measured along one direction, so I + III = II at every sample. The chest leads are rebuilt from the same arrow with the [table published by Dower and others in 1980](https://pubmed.ncbi.nlm.nih.gov/6993081/), turned 18° to match how this heart sits. The T wave points up because the outside of the wall recovers first.
 
 **Fibrillation.** There is no map to follow. Each cube fires when a neighbor does, unless it is still resting. Patchy rest times break the waves and the pieces keep each other going.
 
@@ -44,16 +44,16 @@ That one line gives first-degree block at 66 beats a minute and Wenckebach at 92
 |---|---|---|
 | P wave | 97 ms | under 120 ms |
 | PR interval | 162 ms | 120 to 200 ms |
-| QRS | 85 ms | 60 to 100 ms |
-| QT, corrected | 386 ms | up to about 440 ms |
-| QRS axis | 29° | −30° to 90° |
-| QRS, left or right bundle blocked | 139 and 128 ms | 120 ms or more |
+| QRS | 91 ms | 60 to 100 ms |
+| QT, corrected | 383 ms | up to about 440 ms in men, 460 in women |
+| QRS axis | 8° | −30° to 90° |
+| QRS, left or right bundle blocked | 127 and 128 ms | 120 ms or more |
 
 Sources: [University of Utah ECG Learning Center](https://ecg.utah.edu/lesson/3), [MSD Manual on bundle branch block](https://www.msdmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/bundle-branch-block-and-fascicular-block), [CV Physiology on conduction speeds](https://cvphysiology.com/arrhythmias/a003), [Durrer and others, 1970](https://doi.org/10.1161/01.CIR.41.6.899), [Ramanathan and others, 2006](https://pmc.ncbi.nlm.nih.gov/articles/PMC1458874).
 
 ### What It Leaves Out
 
-The heart is built from simple solids, not a scan. The body around it is treated as even and endless, so there are no chest leads. Muscle conducts the same in every direction. Speeds, delays and recovery times were chosen near published values and then adjusted so the healthy heart lands in the normal ranges, and two numbers set the height of the trace in millivolts. Backup and early beats do not travel up into the atria. Bundle branch blocks are judged in the limb leads only, where a clinician would also look at V1 and V6.
+The heart is built from simple solids, not a scan. The body around it is treated as even and endless, and the chest leads come from a general table, so they are close, not exact. Muscle conducts the same in every direction. Speeds, delays and recovery times were chosen within a few times of published values and then adjusted so the healthy heart lands in the normal ranges, and two numbers set the height of the trace in millivolts. Backup and early beats do not travel up into the atria.
 
 ## Files
 
@@ -75,7 +75,7 @@ src/main.js    connects them
 | [`src/core/strip.js`](src/core/strip.js) | The ECG, summed from the muscle |
 | [`src/core/measure.js`](src/core/measure.js), [`naming.js`](src/core/naming.js), [`evidence.js`](src/core/evidence.js) | Intervals, names and the marks on a strip |
 | [`src/view/heart.js`](src/view/heart.js), [`materials.js`](src/view/materials.js), [`field.js`](src/view/field.js) | The heart on stage and how it lights up |
-| [`src/view/overlay.js`](src/view/overlay.js) | The ring of leads and the electric arrow |
+| [`src/view/overlay.js`](src/view/overlay.js) | The leads around the heart and the electric arrow |
 | [`src/view/trace.js`](src/view/trace.js) | The paper and the line |
 
 Plain JavaScript modules and [three.js](vendor/three/LICENSE), kept in the repository. No build step, and the page asks for nothing from other sites.

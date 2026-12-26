@@ -9,7 +9,7 @@ import { $, make } from './dom.js';
 import { drawStrip } from './trace.js';
 
 const IDS = RHYTHMS.map(({ id }) => id);
-const ROWS = [{ angle: 60, name: 'II' }, { angle: 0, name: 'I' }];
+const ROWS = [{ lead: 60, name: 'II' }, { lead: 'V1', name: 'V1' }, { lead: 'V6', name: 'V6' }];
 
 export class Quiz {
   constructor(maps, { seed, onShow }) {

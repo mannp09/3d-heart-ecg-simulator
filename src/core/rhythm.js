@@ -15,7 +15,7 @@ export const RATE = { min: 44, max: 170 };
  */
 export const NODE = {
   normal: { delay: 78, tired: 110, fade: 110, rest: 230 },
-  slow: { delay: 172, tired: 230, fade: 170, rest: 330 },
+  slow: { delay: 130, tired: 120, fade: 300, rest: 505 },
 };
 
 const DELAY = { his: 14, hisSlow: 60, bundle: 24, bundleSlow: 26 };
@@ -24,6 +24,8 @@ const DELAY = { his: 14, hisSlow: 60, bundle: 24, bundleSlow: 26 };
 export const BACKUP = { junction: 1400, ventricle: 1800 };
 
 const CONCEALED = 235; // milliseconds a blocked wave can add to the node's rest, at most
+/** How many waves an unreliable His bundle lets by before each one it loses. Set, not worked out: nothing warns of it in a real heart either. */
+const LOSES = [2, 4, 3];
 const REST = { ventricles: 250, backwards: 80 };
 
 export const HEALTHY = Object.freeze({ sa: 'normal', av: 'normal', his: 'normal', left: 'normal', right: 'normal' });
@@ -59,9 +61,12 @@ export function run({ rate, parts, extra = null, fibrillation = null }, maps, un
   const beat = (60000 / rate) * (parts.sa === 'slow' ? 2 : 1);
   const belowWorks = parts.his !== 'blocked' && !(parts.left === 'blocked' && parts.right === 'blocked');
   const pace = parts.av === 'normal' && !fibrillation ? helped(beat) : 1;
-  let nodeOut = -1e4, ventricles = -1e4, junction = 0, backup = 0, normalBeats = 0;
+  let round = 0; // when a circuit in the ventricles last came past
+  let nodeOut = -1e4, ventricles = -1e4, junction = 0, backup = 0, normalBeats = 0, turn = 0, left = LOSES[0];
 
-  const mark = (t) => marks.push({ t, state: [nodeOut - t, junction - t, backup - t, normalBeats % (extra?.after ?? 1) * 1e4] });
+  // A strip with lost beats reads best when it opens with two that get through.
+  const opens = () => extra?.kind !== 'skips' || (left === LOSES[turn] && left === 2);
+  const mark = (t) => marks.push({ t, opens: opens(), state: [nodeOut - t, junction - t, backup - t, normalBeats % (extra?.after ?? 1) * 1e4, turn * 1e5 + left * 1e4, extra?.kind === 'circuit' ? round - t : 0] });
 
   const fireVentricles = (t, map, own, from) => {
     if (t - ventricles < REST.ventricles) return;
@@ -103,9 +108,14 @@ export function run({ rate, parts, extra = null, fibrillation = null }, maps, un
     },
     his(t, from) {
       junction = t + BACKUP.junction;
-      const end = t + DELAY.his + (parts.his === 'slow' ? DELAY.hisSlow : 0);
-      wires.push({ part: 'his', t, end, blocked: parts.his === 'blocked' });
-      if (parts.his === 'blocked') return;
+      const lost = parts.his === 'blocked' || (extra?.kind === 'skips' && left-- === 0);
+      const end = t + (lost ? 60 : DELAY.his + (parts.his === 'slow' ? DELAY.hisSlow : 0));
+      wires.push({ part: 'his', t, end, blocked: lost });
+      if (lost) {
+        turn = (turn + 1) % LOSES.length;
+        left = LOSES[turn];
+        return;
+      }
       for (const side of ['left', 'right']) {
         wires.push({ part: side, t: end, end: end + DELAY.bundle + (parts[side] === 'slow' ? DELAY.bundleSlow : 0), blocked: parts[side] === 'blocked' });
       }
@@ -116,6 +126,7 @@ export function run({ rate, parts, extra = null, fibrillation = null }, maps, un
     ventricles: (t, map, from) => fireVentricles(t, map, false, from),
     early: (t) => fireVentricles(t, maps.from('early'), true),
     circuit(t) {
+      round = t;
       fireVentricles(t, maps.from('tachycardia'), true);
       at(t + 60000 / extra.rate, 'circuit');
     },

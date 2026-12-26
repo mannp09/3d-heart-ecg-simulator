@@ -14,6 +14,7 @@ const VIEWS = {
   front: [0.10, 0.10, 1],
   open: [0.20, 0.42, 0.88],
   back: [-0.18, 0.12, -1],
+  chest: [0.12, 0.55, 1],
 };
 const FAR = 610; // millimeters from the heart to the camera, on a square stage
 const WIDTH = { tracts: 0.55, av: 1.5, his: 1.1, left: 0.95, right: 0.95, net: 0.42 };

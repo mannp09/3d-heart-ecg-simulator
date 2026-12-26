@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>3D Heart And ECG Simulator</title>
-  <meta name="description" content="A 3D heart you can turn, slow down and rewire, with an ECG computed live from the wave moving through it. Twelve rhythms and a quiz.">
+  <meta name="description" content="A 3D heart you can turn, slow down and rewire, with an ECG computed live from the wave moving through it. Thirteen rhythms, twelve leads and a quiz.">
   <meta name="theme-color" content="#000000">
   <meta property="og:title" content="3D Heart And ECG Simulator">
   <meta property="og:description" content="How a heartbeat becomes an ECG. Turn the heart, block a wire, watch the trace change.">
@@ -43,14 +43,18 @@
         <p class="lede">The trace is not a recording. It is worked out, moment by moment, from the wave moving through this heart.</p>
       </div>
 
-      <div class="tabs-wrap"><div class="tabs" id="rhythms" role="group" aria-label="Rhythm"></div></div>
+      <div class="rhythm-bar" id="rhythm-bar">
+        <div class="tabs-wrap"><div class="tabs" id="rhythms" role="group" aria-label="Rhythm"></div></div>
+        <button class="all" id="all-rhythms" type="button" aria-expanded="false" aria-controls="rhythms"><span>All</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+      </div>
 
-      <div class="content bench">
+      <div class="content bench" id="bench" data-panel="about">
         <div class="stage" id="stage">
           <canvas id="scene" tabindex="0" role="img" aria-label="A heart in 3D. Drag sideways or use the arrow keys to turn it."></canvas>
           <canvas id="overlay" aria-hidden="true"></canvas>
           <div class="spots" id="spots"></div>
           <button class="lead-handle" id="lead-handle" type="button" role="slider" aria-label="Lead direction around the heart, in degrees" aria-valuemin="-180" aria-valuemax="180"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg></button>
+          <p class="now" id="now"></p>
           <p class="stage-note" id="stage-note" role="status">Shaping the heart</p>
           <div class="goal" id="goal" hidden>
             <p id="goal-text" role="status"></p>
@@ -81,18 +85,20 @@
             </dl>
           </div>
           <canvas class="trace" id="trace" tabindex="0" role="slider" aria-label="ECG. Tap anywhere to take the heart to that moment."></canvas>
-          <div class="trace-foot">
-            <div class="seg leads" id="lead" role="group" aria-label="Lead"></div>
-            <p class="now" id="now"></p>
-          </div>
         </section>
+
+        <div class="dock">
+          <button class="round primary" id="play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5.5v13l11-6.5z"/><path class="icon-pause" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg></button>
+          <div class="seg" id="panels" role="group" aria-label="Controls"></div>
+        </div>
+
+        <div class="leads-box">
+          <div class="leads" id="lead" role="group" aria-label="Lead"></div>
+          <p class="quiet" id="lead-says"></p>
+        </div>
 
         <section class="card words-card" aria-label="What is going on">
           <div class="seg parts" id="parts" role="group" aria-label="Learn about"></div>
-          <div class="words">
-            <p id="words-main"></p>
-            <p id="words-more" class="quiet"></p>
-          </div>
           <div class="part-state" id="part-state" hidden>
             <div class="seg" id="states" role="group" aria-label="How this part behaves">
               <button type="button" data-state="normal">Normal</button>
@@ -100,12 +106,15 @@
               <button type="button" data-state="blocked">Blocked</button>
             </div>
           </div>
+          <div class="words">
+            <p id="words-main"></p>
+            <p id="words-more" class="quiet"></p>
+          </div>
         </section>
 
-        <div class="transport">
-          <button class="round primary" id="play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5.5v13l11-6.5z"/><path class="icon-pause" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg></button>
+        <div class="pace">
           <label class="slide beat-slide"><span>This Beat</span><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position within this beat"></label>
-          <label class="slide rate-slide"><span>Heart Rate <output id="rate-out"></output></span><input type="range" id="rate" min="44" max="170" step="1"></label>
+          <label class="slide rate-slide"><span><b id="rate-name">Heart Rate</b> <output id="rate-out"></output></span><input type="range" id="rate" min="44" max="170" step="1"></label>
           <div class="seg" id="speed" role="group" aria-label="Speed"></div>
           <button class="pill" id="sound" type="button" aria-pressed="false">Sound Off</button>
         </div>
@@ -123,8 +132,8 @@
 
     <section class="page" id="leads" aria-labelledby="leads-title">
       <div class="content">
-        <h2 id="leads-title">One Wave, Six Angles</h2>
-        <p class="lede">Three electrodes on the limbs give six views of the same beat. Pick one to look from there.</p>
+        <h2 id="leads-title">One Wave, Twelve Views</h2>
+        <p class="lede">Six leads look from the limbs and six from the chest, all at the same beat. Pick one to look from there.</p>
         <div class="six" id="six"></div>
         <p class="sum" id="sum"></p>
       </div>
@@ -133,10 +142,10 @@
     <section class="page" id="quiz" aria-labelledby="quiz-title">
       <div class="content">
         <h2 id="quiz-title">Name That Rhythm</h2>
-        <p class="lede">Read the strip, pick a name, and the answer shows you where to look.</p>
+        <p class="lede">One rhythm in three leads. Pick a name, and the answer shows you where to look.</p>
         <div class="card quiz-card">
           <div class="quiz-head">
-            <p id="quiz-status" role="status">Leads II and I, six seconds</p>
+            <p id="quiz-status" role="status">Which rhythm is this?</p>
             <p id="quiz-score">0 In A Row</p>
           </div>
           <canvas class="quiz-trace" id="quiz-trace" role="img" aria-label="An ECG strip to name"></canvas>
@@ -162,11 +171,11 @@
         <div class="honest">
           <div>
             <h3>What Is Real Here</h3>
-            <p>About 14,000 small cubes of muscle, each with a time to fire and a time to recover. The wave spreads from cube to cube at speeds close to measured ones, and the ECG is the sum of their voltages. Blocks, dropped beats and pauses follow from delays and rest times. Fibrillation is not scripted: broken waves keep it going.</p>
+            <p>About 14,000 small cubes of muscle, each with a time to fire and a time to recover. The wave spreads from cube to cube at speeds adjusted so the healthy heart lands in the normal ranges, and the ECG is the sum of their voltages. Blocks, dropped beats and pauses follow from delays and rest times. Fibrillation is not scripted: broken waves keep it going. Mobitz II is the exception: which beats are lost is set by hand, because in a real heart nothing warns of them either.</p>
           </div>
           <div>
             <h3>What It Leaves Out</h3>
-            <p>The shape is built from simple solids, not a scan. The body around it is treated as even and endless, so the chest leads are not shown. Muscle conducts the same in every direction. Two numbers set the height of the trace in millivolts. Backup beats do not travel up into the atria. Real ECGs vary a great deal from person to person.</p>
+            <p>The shape is built from simple solids, not a scan. The body around it is treated as even and endless. The chest leads are rebuilt from the heart's arrow with a published table, so they are close, not exact. Muscle conducts the same in every direction. Two numbers set the height of the trace in millivolts. Backup beats do not travel up into the atria. Real ECGs vary a great deal from person to person.</p>
           </div>
         </div>
         <p class="note" id="sources"></p>

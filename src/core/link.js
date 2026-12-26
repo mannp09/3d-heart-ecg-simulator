@@ -1,7 +1,7 @@
 // The address holds what you set up, so a link opens the same heart. Anything
 // that does not make sense is ignored.
 
-import { wrap } from './leads.js';
+import { CHEST, wrap } from './leads.js';
 import { PARTS, RATE, STATES } from './rhythm.js';
 
 const whole = (text, lo, hi) => (/^-?\d{1,4}$/.test(text ?? '') && Number(text) >= lo && Number(text) <= hi ? Number(text) : null);
@@ -27,7 +27,7 @@ export function read(hash, rhythms, setup) {
   return {
     base,
     settings: { ...settings, parts, rate: whole(given.get('rate'), RATE.min, RATE.max) ?? base.rate },
-    lead: angle === null ? null : wrap(angle),
+    lead: CHEST.some(({ id }) => id === given.get('lead')) ? given.get('lead') : angle === null ? null : wrap(angle),
     open: given.get('view') === 'open',
   };
 }

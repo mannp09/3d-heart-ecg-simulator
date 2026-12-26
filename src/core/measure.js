@@ -26,11 +26,18 @@ export function axis([x, y], from, to) {
   return Math.round(wrap((Math.atan2(down, left) * 180) / Math.PI));
 }
 
-/** The T wave of a ventricular beat: when it is at its tallest and when it is over. */
+const TAIL = 20; // milliseconds the line takes to settle after the last muscle lets go
+
+/**
+ * The T wave of a ventricular beat: when it begins, when it is at its tallest
+ * and when it is over. The end comes from the muscle, because at a fast rate
+ * the next P wave can already be on top of it.
+ */
 export function recovery(strip, beat) {
-  const start = beat.t + beat.map.last + 60;
+  const start = beat.t + beat.map.last + 60, to = beat.t + beat.over + TAIL;
   const next = strip.beats.find((b) => b.t > start);
-  return bounds(strip.arrow, start, Math.min(beat.t + 620, next?.t ?? Infinity, strip.length), 0.12);
+  const seen = bounds(strip.arrow, start, Math.min(to, next?.t ?? Infinity, strip.length), 0.12);
+  return { from: seen.from, top: seen.top, to };
 }
 
 /**

@@ -63,7 +63,7 @@ test('blocking a bundle makes its own side late', () => {
     return sum / many;
   };
   const well = maps.bundles(0, 0);
-  assert.ok(mean(maps.bundles(null, 0), 1) > mean(well, 1) + 40);
+  assert.ok(mean(maps.bundles(null, 0), 1) > mean(well, 1) + 35);
   assert.ok(mean(maps.bundles(0, null), 2) > mean(well, 2) + 25);
 });
 

@@ -1,6 +1,6 @@
-// The six limb leads side by side, all reading the same beat.
+// All twelve leads side by side, reading the same beat.
 
-import { LEADS, trace } from '../core/leads.js';
+import { CHEST, LEADS, trace } from '../core/leads.js';
 import { DT } from '../core/strip.js';
 import { $, make, paper } from './dom.js';
 import { curve, grid, INK } from './trace.js';
@@ -8,21 +8,22 @@ import { curve, grid, INK } from './trace.js';
 export class Six {
   constructor(session) {
     this.session = session;
-    this.tiles = LEADS.map(({ id, angle }) => {
+    const all = [...LEADS.map(({ id, angle }) => ({ id, lead: angle, note: `${angle}\u00b0` })), ...CHEST.map(({ id, where }) => ({ id, lead: id, note: where }))];
+    this.tiles = all.map(({ id, lead, note }) => {
       const button = make('button');
       button.type = 'button';
       const head = make('span');
-      head.append(make('b', '', `Lead ${id}`), make('em', '', `${angle}°`));
+      head.append(make('b', '', id), make('em', '', note));
       const canvas = make('canvas');
       button.append(head, canvas);
-      button.addEventListener('click', () => session.setLead(angle));
+      button.addEventListener('click', () => session.setLead(lead));
       $('six').append(button);
-      return { button, canvas, angle };
+      return { button, canvas, lead };
     });
   }
 
   lead() {
-    for (const { button, angle } of this.tiles) button.setAttribute('aria-pressed', String(angle === this.session.lead));
+    for (const { button, lead } of this.tiles) button.setAttribute('aria-pressed', String(lead === this.session.lead));
   }
 
   draw() {
@@ -30,13 +31,12 @@ export class Six {
     const span = Math.min(1700, strip.length);
     const from = Math.min(Math.floor(t / span) * span, strip.length - span);
     const now = Math.min(Math.round(t / DT), strip.samples - 1);
-    const values = this.tiles.map(({ angle }) => trace(strip.arrow, angle));
-    // One scale for all six, so their sizes can be compared.
-    let most = 0.8;
-    for (const row of values) for (const v of row) most = Math.max(most, Math.abs(v));
+    const values = this.tiles.map(({ lead }) => trace(strip.arrow, lead));
+    // One scale for the limbs and one for the chest, so sizes can be compared within each.
+    const most = [values.slice(0, 6), values.slice(6)].map((rows) => rows.reduce((top, row) => row.reduce((a, v) => Math.max(a, Math.abs(v)), top), 0.8));
     this.tiles.forEach(({ canvas }, k) => {
       const { c, w, h } = paper(canvas);
-      const at = { from, perMs: w / span, zero: h * 0.5, perMv: (h * 0.46) / most };
+      const at = { from, perMs: w / span, zero: h * 0.5, perMv: (h * 0.46) / most[k < 6 ? 0 : 1] };
       grid(c, w, 0, h, at);
       c.lineWidth = 1.8;
       c.lineJoin = 'round';

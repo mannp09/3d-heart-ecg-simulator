@@ -2,14 +2,15 @@
 
 /** How far the rate may wander without turning a rhythm into another one. */
 export const RANGE = {
-  normal: [64, 94], fast: [112, 150], slow: [46, 54], first: [58, 72], wenckebach: [88, 98], complete: [70, 95],
+  normal: [64, 94], fast: [112, 150], slow: [46, 54], first: [58, 72], wenckebach: [80, 82], mobitz2: [66, 88], complete: [70, 95],
   left: [64, 90], right: [64, 90], early: [62, 80], af: [80, 80], vt: [70, 95], vf: [80, 80],
 };
 
 /** Rhythms that are easy to mix up, so the wrong answers are worth thinking about. */
 const NEAR = {
   normal: ['first', 'slow', 'fast'], fast: ['vt', 'af', 'normal'], slow: ['complete', 'normal', 'first'],
-  first: ['normal', 'wenckebach', 'slow'], wenckebach: ['first', 'complete', 'early'], complete: ['wenckebach', 'slow', 'first'],
+  first: ['normal', 'wenckebach', 'slow'], wenckebach: ['mobitz2', 'first', 'complete'],
+  mobitz2: ['wenckebach', 'complete', 'early'], complete: ['wenckebach', 'mobitz2', 'slow'],
   left: ['right', 'normal', 'vt'], right: ['left', 'normal', 'early'], early: ['wenckebach', 'af', 'normal'],
   af: ['fast', 'wenckebach', 'vf'], vt: ['vf', 'fast', 'left'], vf: ['vt', 'af', 'fast'],
 };
