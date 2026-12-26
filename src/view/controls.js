@@ -167,5 +167,7 @@ export class Controls {
     const says = moment(session.strip, session.t);
     if ($('now').textContent !== says) $('now').textContent = says;
     $('scrub').setAttribute('aria-valuetext', says);
+    $('trace').setAttribute('aria-valuenow', $('scrub').value);
+    $('trace').setAttribute('aria-valuetext', says);
   }
 }
