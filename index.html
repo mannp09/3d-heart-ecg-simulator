@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sinus Rhythm: How A Heartbeat Becomes An ECG</title>
+  <meta name="description" content="A 3D heart you can turn, slow down and rewire, with an ECG computed live from the wave moving through it. Twelve rhythms and a quiz.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="Sinus Rhythm">
+  <meta property="og:description" content="How a heartbeat becomes an ECG. Turn the heart, block a wire, watch the trace change.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mannp09.github.io/sinus-rhythm/">
+  <meta property="og:image" content="https://mannp09.github.io/sinus-rhythm/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/bench.css">
+  <link rel="stylesheet" href="styles/sections.css">
+</head>
+<body>
+  <a class="skip" href="#heart">Skip to the heart</a>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="wordmark" href="#top">Sinus Rhythm</a>
+      <nav aria-label="Sections">
+        <a href="#try">Try This</a>
+        <a href="#leads">Leads</a>
+        <a href="#quiz">Quiz</a>
+        <a class="wide-only" href="#check">Numbers</a>
+        <a href="https://github.com/mannp09/sinus-rhythm">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="bench-section" id="heart" aria-labelledby="title">
+      <div class="content hero">
+        <h1 id="title">How A Heartbeat Becomes An ECG</h1>
+        <p class="lede">The trace is not a recording. It is worked out, moment by moment, from the wave moving through this heart.</p>
+      </div>
+
+      <div class="tabs-wrap"><div class="tabs" id="rhythms" role="group" aria-label="Rhythm"></div></div>
+
+      <div class="content bench">
+        <div class="stage" id="stage">
+          <canvas id="scene" tabindex="0" role="img" aria-label="A heart in 3D. Drag sideways or use the arrow keys to turn it."></canvas>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+          <div class="spots" id="spots"></div>
+          <button class="lead-handle" id="lead-handle" type="button" role="slider" aria-label="Lead direction around the heart, in degrees" aria-valuemin="-180" aria-valuemax="180"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg></button>
+          <p class="stage-note" id="stage-note" role="status">Shaping the heart</p>
+          <div class="goal" id="goal" hidden>
+            <p id="goal-text" role="status"></p>
+            <button type="button" id="goal-close" aria-label="Leave this challenge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+          </div>
+          <ul class="legend" aria-label="Colors">
+            <li><i class="is-front"></i>Firing</li>
+            <li><i class="is-active"></i>Active</li>
+            <li><i class="is-back"></i>Recovering</li>
+          </ul>
+          <div class="stage-tools">
+            <div class="seg" id="view" role="group" aria-label="View">
+              <button type="button" data-view="whole" aria-pressed="true">Whole</button>
+              <button type="button" data-view="open" aria-pressed="false">Cutaway</button>
+            </div>
+            <button class="round small" id="turn" type="button" aria-label="Turn to the back"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1M18 3v4h-4M6 21v-4h4"/></svg></button>
+          </div>
+        </div>
+
+        <section class="card trace-card" aria-labelledby="rhythm-name">
+          <div class="trace-head">
+            <h2 id="rhythm-name" aria-live="polite"></h2>
+            <dl class="readout">
+              <div><dt>Rate</dt><dd id="read-rate"></dd></div>
+              <div><dt>PR</dt><dd id="read-pr"></dd></div>
+              <div><dt>QRS</dt><dd id="read-qrs"></dd></div>
+              <div><dt>QT</dt><dd id="read-qt"></dd></div>
+            </dl>
+          </div>
+          <canvas class="trace" id="trace" tabindex="0" role="slider" aria-label="ECG. Tap anywhere to take the heart to that moment."></canvas>
+          <div class="trace-foot">
+            <div class="seg leads" id="lead" role="group" aria-label="Lead"></div>
+            <p class="now" id="now"></p>
+          </div>
+        </section>
+
+        <section class="card words-card" aria-label="What is going on">
+          <div class="seg parts" id="parts" role="group" aria-label="Learn about"></div>
+          <div class="words">
+            <p id="words-main"></p>
+            <p id="words-more" class="quiet"></p>
+          </div>
+          <div class="part-state" id="part-state" hidden>
+            <div class="seg" id="states" role="group" aria-label="How this part behaves">
+              <button type="button" data-state="normal">Normal</button>
+              <button type="button" data-state="slow">Slow</button>
+              <button type="button" data-state="blocked">Blocked</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="transport">
+          <button class="round primary" id="play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5.5v13l11-6.5z"/><path class="icon-pause" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg></button>
+          <label class="slide beat-slide"><span>This Beat</span><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position within this beat"></label>
+          <label class="slide rate-slide"><span>Heart Rate <output id="rate-out"></output></span><input type="range" id="rate" min="44" max="170" step="1"></label>
+          <div class="seg" id="speed" role="group" aria-label="Speed"></div>
+          <button class="pill" id="sound" type="button" aria-pressed="false">Sound Off</button>
+        </div>
+        <p class="note plain">For learning only. This is a simplified model, not a medical device, and it cannot tell you anything about your own heart.</p>
+      </div>
+    </section>
+
+    <section class="page" id="try" aria-labelledby="try-title">
+      <div class="content">
+        <h2 id="try-title">Work It Out Yourself</h2>
+        <p class="lede">Six small goals. Get there any way you like.</p>
+        <ol class="goals" id="goals"></ol>
+      </div>
+    </section>
+
+    <section class="page" id="leads" aria-labelledby="leads-title">
+      <div class="content">
+        <h2 id="leads-title">One Wave, Six Angles</h2>
+        <p class="lede">Three electrodes on the limbs give six views of the same beat. Pick one to look from there.</p>
+        <div class="six" id="six"></div>
+        <p class="sum" id="sum"></p>
+      </div>
+    </section>
+
+    <section class="page" id="quiz" aria-labelledby="quiz-title">
+      <div class="content">
+        <h2 id="quiz-title">Name That Rhythm</h2>
+        <p class="lede">Read the strip, pick a name, and the answer shows you where to look.</p>
+        <div class="card quiz-card">
+          <div class="quiz-head">
+            <p id="quiz-status" role="status">Leads II and I, six seconds</p>
+            <p id="quiz-score">0 In A Row</p>
+          </div>
+          <canvas class="quiz-trace" id="quiz-trace" role="img" aria-label="An ECG strip to name"></canvas>
+          <div class="answers" id="answers"></div>
+          <div class="reply" id="reply" hidden>
+            <p id="reply-text"></p>
+            <div class="reply-buttons">
+              <button class="cta" id="quiz-next" type="button">Next Strip</button>
+              <button class="pill" id="quiz-show" type="button">See It In The Heart</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="check" aria-labelledby="check-title">
+      <div class="content">
+        <h2 id="check-title">Against The Textbook</h2>
+        <p class="lede">What the healthy heart above measures at 72 beats a minute, next to published ranges for adults.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Model against published ranges">
+          <table id="table"></table>
+        </div>
+        <div class="honest">
+          <div>
+            <h3>What Is Real Here</h3>
+            <p>About 14,000 small cubes of muscle, each with a time to fire and a time to recover. The wave spreads from cube to cube at speeds close to measured ones, and the ECG is the sum of their voltages. Blocks, dropped beats and pauses follow from delays and rest times. Fibrillation is not scripted: broken waves keep it going.</p>
+          </div>
+          <div>
+            <h3>What It Leaves Out</h3>
+            <p>The shape is built from simple solids, not a scan. The body around it is treated as even and endless, so the chest leads are not shown. Muscle conducts the same in every direction. Two numbers set the height of the trace in millivolts. Backup beats do not travel up into the atria. Real ECGs vary a great deal from person to person.</p>
+          </div>
+        </div>
+        <p class="note" id="sources"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="content">
+      <p>Made by <a href="https://mannp.com">Mann Patel</a></p>
+      <p><a href="https://github.com/mannp09/sinus-rhythm">Source on GitHub</a></p>
+    </div>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

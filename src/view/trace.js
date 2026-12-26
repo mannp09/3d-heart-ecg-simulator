@@ -1,0 +1,155 @@
+// Draws a strip of ECG on dark paper.
+
+import { trace } from '../core/leads.js';
+import { recovery } from '../core/measure.js';
+import { DT } from '../core/strip.js';
+import { paper } from './dom.js';
+
+export const INK = '#f5f5f7';
+const LATER = 'rgb(255 255 255 / 0.30)';
+const QUIET = '#a1a1a6';
+const BLUE = '#2997ff';
+const MARK = '#ffbd45';
+const FONT = 'Manrope, system-ui, sans-serif';
+
+/** Seconds of strip that fit a width without squeezing the beats together. */
+const secondsFor = (width, strip) => Math.min(Math.max(width / 118, 2.8), 6, strip.length / 1000);
+
+/** The page of the strip a moment is on. The last page ends with the strip. */
+function pageFrom(strip, t, seconds) {
+  const span = seconds * 1000;
+  return Math.max(0, Math.min(Math.floor(t / span) * span, strip.length - span));
+}
+
+/** Highest and lowest points, so a trace always fits its row. */
+const extent = (values) => {
+  let lo = -0.25, hi = 0.6;
+  for (const v of values) {
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  return [lo, hi];
+};
+
+export function grid(c, w, top, bottom, { from, perMs, zero, perMv }) {
+  const line = (every, alpha) => {
+    c.beginPath();
+    for (let t = Math.ceil(from / every) * every; (t - from) * perMs <= w; t += every) {
+      const x = Math.round((t - from) * perMs) + 0.5;
+      c.moveTo(x, top);
+      c.lineTo(x, bottom);
+    }
+    const up = every / 400; // one square is 0.04 s by 0.1 mV, five make 0.2 s by 0.5 mV
+    for (let mv = Math.ceil((zero - bottom) / perMv / up) * up; zero - mv * perMv >= top; mv += up) {
+      const y = Math.round(zero - mv * perMv) + 0.5;
+      c.moveTo(0, y);
+      c.lineTo(w, y);
+    }
+    c.strokeStyle = `rgb(255 255 255 / ${alpha})`;
+    c.stroke();
+  };
+  c.lineWidth = 1;
+  if (40 * perMs > 3.5) line(40, 0.035);
+  line(200, 0.085);
+}
+
+export function curve(c, values, { from, to, perMs, zero, perMv }) {
+  c.beginPath();
+  const last = Math.min(Math.ceil(to / DT), values.length - 1);
+  for (let n = Math.max(0, Math.floor(from / DT)); n <= last; n++) c.lineTo((n * DT - from) * perMs, zero - values[n] * perMv);
+  c.stroke();
+}
+
+/**
+ * Paint rows of leads. rows are [{ angle, name }]. t is the moment shown, or
+ * null when the whole strip is on show. marks come from core/evidence.js.
+ */
+export function drawStrip(canvas, strip, { rows, t = null, letters = false, marks = [] }) {
+  const { c, w, h } = paper(canvas);
+  const seconds = t === null ? Math.min(6, strip.length / 1000) : secondsFor(w, strip);
+  const shown = t === null && w < 560 ? Math.min(seconds, 4) : seconds;
+  const from = t === null ? 0 : pageFrom(strip, t, shown);
+  const to = from + shown * 1000;
+  const perMs = w / (to - from);
+  const foot = (letters ? 22 : 0) + (marks.length ? 34 : 0) + (marks.some((m) => m.lower) ? 24 : 0);
+  const each = (h - foot) / rows.length;
+  c.lineJoin = c.lineCap = 'round';
+
+  rows.forEach(({ angle, name }, k) => {
+    const values = trace(strip.arrow, angle);
+    const [lo, hi] = extent(values);
+    const [top, bottom] = [k * each, (k + 1) * each - (rows.length > 1 ? 8 : 0)];
+    const perMv = Math.min((bottom - top - 26) / (hi - lo), (bottom - top) * 0.52);
+    const zero = top + 16 + hi * perMv + (bottom - top - 26 - (hi - lo) * perMv) / 2;
+    const at = { from, to, perMs, zero, perMv };
+    c.save();
+    c.beginPath();
+    c.rect(0, top, w, bottom - top);
+    c.clip();
+    grid(c, w, top, bottom, at);
+    c.lineWidth = 2;
+    c.strokeStyle = t === null ? INK : LATER;
+    curve(c, values, at);
+    if (t !== null) {
+      c.strokeStyle = INK;
+      curve(c, values, { ...at, to: t });
+      const x = (t - from) * perMs, y = zero - values[Math.min(Math.round(t / DT), values.length - 1)] * perMv;
+      c.fillStyle = BLUE;
+      c.fillRect(x - 0.75, top, 1.5, bottom - top);
+      c.beginPath();
+      c.arc(x, y, 5, 0, 7);
+      c.fill();
+    }
+    c.restore();
+    c.font = `600 12px ${FONT}`;
+    c.textAlign = 'left';
+    c.fillStyle = QUIET;
+    if (name) c.fillText(name, 8, top + 16);
+  });
+
+  if (letters) drawLetters(c, strip, { from, to, perMs, y: h - foot + 15 });
+  if (marks.length) drawMarks(c, marks, { from, to, perMs, w, y: h - (marks.some((m) => m.lower) ? 54 : 30) });
+  return { from, perMs };
+}
+
+/** P, QRS and T under the waves they belong to. */
+function drawLetters(c, strip, { from, to, perMs, y }) {
+  if (strip.chaos === 'ventricles') return;
+  c.font = `600 12px ${FONT}`;
+  c.textAlign = 'center';
+  c.fillStyle = QUIET;
+  // When every beat starts in the ventricles, P waves are buried and a letter would mislead.
+  const V = strip.beats.filter((b) => b.chamber === 'V');
+  const buried = V.every((b) => b.own) && strip.length / V.length < 600;
+  const put = (text, t) => t > from + 40 && t < to - 40 && c.fillText(text, (t - from) * perMs, y);
+  for (const { chamber, t, map, own } of strip.beats) {
+    if (chamber === 'V') put('QRS', t + map.last / 2);
+    // Nor does a P wave that falls on a QRS.
+    else if (!buried && !strip.beats.some((b) => b.chamber === 'V' && Math.abs(b.t - t) < 180 && b.t < t + 100)) put('P', t + map.last / 2);
+    if (chamber === 'V' && !own && !strip.chaos) put('T', recovery(strip, { t, map }).top);
+  }
+}
+
+/** Brackets with a label, for pointing at the evidence. */
+function drawMarks(c, marks, { from, to, perMs, w, y }) {
+  c.strokeStyle = c.fillStyle = MARK;
+  c.lineWidth = 2;
+  c.font = `700 12px ${FONT}`;
+  c.textAlign = 'center';
+  for (const mark of marks) {
+    if (mark.from < from || mark.to > to + 1) continue;
+    const a = (mark.from - from) * perMs, b = (mark.to - from) * perMs;
+    const base = y + (mark.lower ? 24 : 0);
+    c.globalAlpha = 0.1;
+    c.fillRect(a, 0, b - a, base + 4);
+    c.globalAlpha = 1;
+    c.beginPath();
+    c.moveTo(a, base);
+    c.lineTo(a, base + 6);
+    c.lineTo(b, base + 6);
+    c.lineTo(b, base);
+    c.stroke();
+    const half = c.measureText(mark.label).width / 2;
+    c.fillText(mark.label, Math.min(Math.max((a + b) / 2, half), w - half), base + 21);
+  }
+}

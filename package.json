@@ -1,0 +1,13 @@
+{
+  "name": "sinus-rhythm",
+  "version": "1.0.0",
+  "description": "How a heartbeat becomes an ECG: a 3D heart, its wiring, and a trace computed from the wave.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Mann Patel (https://mannp.com)",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "start": "npx --yes serve ."
+  }
+}
