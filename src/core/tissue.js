@@ -1,4 +1,4 @@
-// The heart muscle as a few thousand small cubes, each knowing its neighbors.
+// The heart muscle as about 14,000 small cubes, each knowing its neighbors.
 // The wave runs over these, and the ECG is summed from them.
 
 import { depthOf, leftCavity, rightCavity, tissueAt, ventricles } from './anatomy.js';
