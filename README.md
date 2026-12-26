@@ -1,8 +1,8 @@
-# Sinus Rhythm
+# 3D Heart And ECG Simulator
 
 **How a heartbeat becomes an ECG.** A 3D heart you can turn, slow down, cut open and rewire, with the trace worked out live from the wave moving through it.
 
-### [Open Sinus Rhythm](https://mannp09.github.io/sinus-rhythm/)
+### [Open The 3D Heart And ECG Simulator](https://mannp09.github.io/3d-heart-ecg-simulator/)
 
 ![A 3D heart with the electrical wave lighting up the ventricles, beside the ECG it produces](preview.png)
 
@@ -83,8 +83,8 @@ Plain JavaScript modules and [three.js](vendor/three/LICENSE), kept in the repos
 ## Run It
 
 ```sh
-git clone https://github.com/mannp09/sinus-rhythm.git
-cd sinus-rhythm
+git clone https://github.com/mannp09/3d-heart-ecg-simulator.git
+cd 3d-heart-ecg-simulator
 npx serve .
 ```
 

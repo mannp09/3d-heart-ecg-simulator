@@ -80,3 +80,6 @@ footer a { display: inline-block; padding-block: 12px; }
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
 }
+
+/* On phones the bar keeps the short half of the name. */
+@media (max-width: 734px) { .name-rest { display: none; } }

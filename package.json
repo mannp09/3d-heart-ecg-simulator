@@ -1,5 +1,5 @@
 {
-  "name": "sinus-rhythm",
+  "name": "3d-heart-ecg-simulator",
   "version": "1.0.0",
   "description": "How a heartbeat becomes an ECG: a 3D heart, its wiring, and a trace computed from the wave.",
   "type": "module",
