@@ -71,6 +71,7 @@ export function drawStrip(canvas, strip, { rows, t = null, letters = false, mark
   const from = t === null ? 0 : pageFrom(strip, t, shown);
   const to = from + shown * 1000;
   const perMs = w / (to - from);
+  marks = settle(c, marks, { from, to, perMs, w });
   const foot = (letters ? 22 : 0) + (marks.length ? 34 : 0) + (marks.some((m) => m.lower) ? 24 : 0);
   const each = (h - foot) / rows.length;
   c.lineJoin = c.lineCap = 'round';
@@ -108,7 +109,7 @@ export function drawStrip(canvas, strip, { rows, t = null, letters = false, mark
   });
 
   if (letters) drawLetters(c, strip, { from, to, perMs, y: h - foot + 15 });
-  if (marks.length) drawMarks(c, marks, { from, to, perMs, w, y: h - (marks.some((m) => m.lower) ? 54 : 30) });
+  if (marks.length) drawMarks(c, marks, { from, perMs, y: h - (marks.some((m) => m.lower) ? 54 : 30) });
   return { from, perMs };
 }
 
@@ -121,23 +122,44 @@ function drawLetters(c, strip, { from, to, perMs, y }) {
   // When every beat starts in the ventricles, P waves are buried and a letter would mislead.
   const V = strip.beats.filter((b) => b.chamber === 'V');
   const buried = V.every((b) => b.own) && strip.length / V.length < 600;
-  const put = (text, t) => t > from + 40 && t < to - 40 && c.fillText(text, (t - from) * perMs, y);
+  const letters = [];
+  const put = (text, t) => t > from + 40 && t < to - 40 && letters.push({ text, x: (t - from) * perMs, half: c.measureText(text).width / 2 });
   for (const { chamber, t, map, own } of strip.beats) {
     if (chamber === 'V') put('QRS', t + map.last / 2);
     // Nor does a P wave that falls on a QRS.
     else if (!buried && !strip.beats.some((b) => b.chamber === 'V' && Math.abs(b.t - t) < 180 && b.t < t + 100)) put('P', t + map.last / 2);
     if (chamber === 'V' && !own && !strip.chaos) put('T', recovery(strip, { t, map }).top);
   }
+  // Where two would touch, the QRS stays and the smaller wave goes unnamed.
+  const drawn = [];
+  for (const one of letters.sort((a, b) => (b.text === 'QRS') - (a.text === 'QRS'))) {
+    if (drawn.some((two) => Math.abs(one.x - two.x) < one.half + two.half + 3)) continue;
+    drawn.push(one);
+    c.fillText(one.text, one.x, y);
+  }
+}
+
+/** Work out where each label goes, and drop one that would touch its neighbor to a second row. */
+function settle(c, marks, { from, to, perMs, w }) {
+  c.font = `700 12px ${FONT}`;
+  const placed = [];
+  for (const mark of marks) {
+    if (mark.from < from || mark.to > to + 1) continue;
+    const half = c.measureText(mark.label).width / 2;
+    const x = Math.min(Math.max(((mark.from + mark.to) / 2 - from) * perMs, half), w - half);
+    const touches = placed.some((other) => !other.lower && Math.abs(other.x - x) < other.half + half + 8);
+    placed.push({ ...mark, x, half, lower: mark.lower || touches });
+  }
+  return placed;
 }
 
 /** Brackets with a label, for pointing at the evidence. */
-function drawMarks(c, marks, { from, to, perMs, w, y }) {
+function drawMarks(c, marks, { from, perMs, y }) {
   c.strokeStyle = c.fillStyle = MARK;
   c.lineWidth = 2;
   c.font = `700 12px ${FONT}`;
   c.textAlign = 'center';
   for (const mark of marks) {
-    if (mark.from < from || mark.to > to + 1) continue;
     const a = (mark.from - from) * perMs, b = (mark.to - from) * perMs;
     const base = y + (mark.lower ? 24 : 0);
     c.globalAlpha = 0.1;
@@ -149,7 +171,6 @@ function drawMarks(c, marks, { from, to, perMs, w, y }) {
     c.lineTo(b, base + 6);
     c.lineTo(b, base);
     c.stroke();
-    const half = c.measureText(mark.label).width / 2;
-    c.fillText(mark.label, Math.min(Math.max((a + b) / 2, half), w - half), base + 21);
+    c.fillText(mark.label, mark.x, base + 21);
   }
 }

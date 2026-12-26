@@ -49,7 +49,7 @@ export class Six {
       c.arc((t - from) * at.perMs, at.zero - values[k][now] * at.perMv, 4, 0, 7);
       c.fill();
     });
-    const mv = (v) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`;
+    const mv = (v) => `${v <= -0.005 ? '−' : ''}${Math.abs(v).toFixed(2)}`;
     const [I, II, III] = [0, 1, 2].map((k) => values[k][now]);
     $('sum').replaceChildren(`I ${mv(I)} + III ${mv(III)} = II ${mv(II)} mV. `, make('span', '', 'Always, at every instant. This is Einthoven\u2019s law.'));
   }
