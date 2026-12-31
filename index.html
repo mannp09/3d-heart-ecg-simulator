@@ -5,10 +5,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>3D Heart And ECG Simulator</title>
-  <meta name="description" content="A 3D heart you can turn, slow down and rewire, with an ECG computed live from the wave moving through it. Thirteen rhythms, twelve leads and a quiz.">
+  <meta name="description" content="A 3D heart you can turn, slow down and rewire, with an ECG computed live from the wave moving through it. Thirteen rhythms, twelve leads, 28 ultrasound views and a quiz.">
   <meta name="theme-color" content="#000000">
   <meta property="og:title" content="3D Heart And ECG Simulator">
-  <meta property="og:description" content="How a heartbeat becomes an ECG. Turn the heart, block a wire, watch the trace change.">
+  <meta property="og:description" content="How a heartbeat becomes an ECG. Turn the heart, block a wire, watch the trace change, or slice it with ultrasound.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mannp09.github.io/3d-heart-ecg-simulator/">
   <meta property="og:image" content="https://mannp09.github.io/3d-heart-ecg-simulator/preview.png">
@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/bench.css">
   <link rel="stylesheet" href="styles/sections.css">
+  <link rel="stylesheet" href="styles/scan.css">
 </head>
 <body>
   <a class="skip" href="#heart">Skip to the heart</a>
@@ -27,6 +28,7 @@
     <div class="nav-inner">
       <a class="wordmark" href="#top"><span class="name-rest">3D </span>Heart<span class="name-rest"> And ECG Simulator</span></a>
       <nav aria-label="Sections">
+        <a href="#views">Ultrasound</a>
         <a href="#try">Try This</a>
         <a href="#leads">Leads</a>
         <a href="#quiz">Quiz</a>
@@ -119,6 +121,62 @@
           <button class="pill" id="sound" type="button" aria-pressed="false">Sound Off</button>
         </div>
         <p class="note plain">For learning only. This is a simplified model, not a medical device, and it cannot tell you anything about your own heart.</p>
+      </div>
+    </section>
+
+    <section class="page" id="views" aria-labelledby="views-title">
+      <div class="content">
+        <h2 id="views-title">Slice It With Ultrasound</h2>
+        <p class="lede">A probe in the esophagus or the stomach looks at the heart from behind or below. Pick one of the 28 standard views to see where it cuts, and what that cut looks like on the screen.</p>
+
+        <div class="scan-bar">
+          <div class="seg" id="scan-groups" role="group" aria-label="Where the probe is"></div>
+          <div class="scan-step">
+            <button class="round" id="scan-back" type="button" aria-label="Previous view"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M14.5 6l-6 6 6 6"/></svg></button>
+            <select id="scan-pick" aria-label="View"></select>
+            <button class="round" id="scan-next" type="button" aria-label="Next view"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M9.5 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="scan-row" id="scan-row"><div class="scan-views" id="scan-views" role="group" aria-label="View"></div></div>
+        <div class="scan-line">
+          <p class="scan-title"><b id="scan-name"></b><span id="scan-range"></span></p>
+          <div class="seg" id="scan-level" role="group" aria-label="Who is reading"></div>
+        </div>
+
+        <div class="scan">
+          <div class="scan-pane">
+            <canvas id="scan-solid" tabindex="0" role="img" aria-label="The heart in 3D with the probe and its plane. Drag sideways or use the arrow keys to turn it."></canvas>
+            <p class="stage-note" id="scan-note" role="status">Shaping the heart</p>
+            <div class="scan-tools"><div class="seg" id="scan-cut" role="group" aria-label="The heart"></div><p class="scan-key" aria-hidden="true"><span>Left<i> Of Screen</i></span><span>Right<i> Of Screen</i></span></p></div>
+          </div>
+          <div class="scan-pane">
+            <canvas id="scan-flat" role="img" aria-label="The same cut as the ultrasound screen shows it"></canvas>
+            <div class="scan-tools">
+              <div class="seg" id="scan-look" role="group" aria-label="The picture"></div>
+              <button class="pill" id="scan-labels" type="button" aria-pressed="true">Labels</button>
+            </div>
+          </div>
+        </div>
+        <p class="scan-says" id="scan-says" role="status"></p>
+
+        <div class="scan-moves">
+          <button class="round primary" id="scan-play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5.5v13l11-6.5z"/><path class="icon-pause" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg></button>
+          <label class="slide"><span>Angle <output id="scan-angle-out"></output></span><input type="range" id="scan-angle" min="0" max="180" step="1"></label>
+          <label class="slide"><span>Turn The Probe <output id="scan-turn-out"></output></span><input type="range" id="scan-turn" min="-45" max="45" step="1"></label>
+          <button class="pill" id="scan-reset" type="button">Reset</button>
+        </div>
+
+        <section class="card scan-find">
+          <h3>Find These</h3>
+          <div class="scan-see" id="scan-see"></div>
+        </section>
+        <div class="scan-words" id="scan-words">
+          <section class="card" id="scan-what-card"><h3>About This View</h3><p id="scan-what"></p></section>
+          <section class="card" id="scan-tip-card"><h3 id="scan-tip-title"></h3><p id="scan-tip"></p></section>
+          <section class="card" id="scan-check-card"><h3>Use It For</h3><ul id="scan-check"></ul></section>
+          <section class="card" id="scan-how-card"><h3>Get The View</h3><ol id="scan-how"></ol></section>
+        </div>
+        <p class="note">The orange edge is the left of the screen and the blue edge is the right, in both pictures. Views, angles and structures follow the <span id="scan-source"></span>. The picture is worked out from this model, not recorded from a patient. Real ones vary, and are harder to read. For learning only, not for use on patients.</p>
       </div>
     </section>
 

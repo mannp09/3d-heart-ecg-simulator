@@ -1,6 +1,7 @@
 // Connects the model to the page. Everything interesting is in core and view.
 
 import { RHYTHMS, rhythm, setup } from './content/rhythms.js';
+import { FIRST, view } from './content/views.js';
 import { Maps } from './core/conduction.js';
 import { isChest, leadName, shownWith } from './core/leads.js';
 import { read, write } from './core/link.js';
@@ -13,6 +14,7 @@ import { Goals } from './view/goals.js';
 import { Heart } from './view/heart.js';
 import { Overlay } from './view/overlay.js';
 import { Quiz } from './view/quiz.js';
+import { Scan } from './view/scan.js';
 import { Six } from './view/six.js';
 import { Sound } from './view/sound.js';
 import { Spots } from './view/spots.js';
@@ -50,10 +52,21 @@ const goals = new Goals(session, () => {
   $('heart').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
 });
 
-let saving = 0;
+let echo = FIRST, saving = 0;
+// The ultrasound heart keeps the beat of the one above.
+const scan = new Scan(session, {
+  still,
+  pull: () => (heart ? [heart.field.mean.x, heart.field.mean.y] : [0, 0]),
+  onPlay: () => controls.play(!session.playing),
+  onPick: (id) => {
+    echo = id;
+    save();
+  },
+});
+
 function save() {
   clearTimeout(saving);
-  saving = setTimeout(() => history.replaceState(null, '', write({ base: session.base, settings: session.settings, lead: session.lead, open })), 250);
+  saving = setTimeout(() => history.replaceState(null, '', write({ base: session.base, settings: session.settings, lead: session.lead, open, echo: echo === FIRST ? null : echo })), 250);
 }
 
 async function setOpen(value, turn = true) {
@@ -153,6 +166,7 @@ function openLink() {
   session.setLead(link.lead ?? 60);
   if (link.lead === null) session.suit(link.base.lead);
   setOpen(link.open, !isChest(session.lead));
+  if (link.echo && view(link.echo) && link.echo !== echo) scan.pick(link.echo);
   return true;
 }
 addEventListener('hashchange', openLink);
@@ -168,12 +182,19 @@ if (still) session.seek(262);
 else controls.play(true);
 
 // Draw only what is on screen, and only when it changed.
-const seen = new Map([[$('stage'), true], [trace, true], [$('six'), false]]);
+const seen = new Map([[$('stage'), true], [trace, true], [$('six'), false], [$('scan-solid'), false], [$('scan-flat'), false]]);
 const watch = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) seen.set(target, isIntersecting);
   dirty = true;
 });
 for (const target of seen.keys()) watch.observe(target);
+// Its heart takes a second or two to shape, so start a little before it is needed.
+const wake = new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting || !heart) return;
+  wake.disconnect();
+  scan.wake();
+}, { rootMargin: '900px' });
+wake.observe($('views'));
 addEventListener('resize', () => {
   dirty = true;
   quiz.draw();
@@ -194,6 +215,7 @@ function frame(now) {
     if (session.strip.beats.some((b) => b.chamber === 'V' && b.t > from && b.t <= session.t)) sound.beep();
   }
   if (heart && seen.get($('stage'))) heart.frame(now);
+  if (seen.get($('scan-solid')) || seen.get($('scan-flat'))) scan.frame(now);
   if (!dirty) return;
   dirty = false;
   if (seen.get(trace)) {

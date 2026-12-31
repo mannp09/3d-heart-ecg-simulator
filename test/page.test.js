@@ -28,16 +28,18 @@ test('a link brings back exactly what was set up', () => {
     assert.equal(link.lead, -30);
     assert.equal(link.open, true);
     assert.equal(read(write({ base, settings, lead: 'V4', open: false }), RHYTHMS, setup).lead, 'V4');
+    assert.equal(read(write({ base, settings, lead: 60, open: false, echo: 'melax' }), RHYTHMS, setup).echo, 'melax');
   }
   assert.equal(read('#rhythm=normal&lead=V7', RHYTHMS, setup).lead, null);
 });
 
 test('a broken link is ignored, piece by piece', () => {
   for (const bad of ['', '#', '#rhythm=', '#rhythm=__proto__', '#rhythm=%00', '#rate=70', `#${'x'.repeat(9000)}`]) assert.equal(read(bad, RHYTHMS, setup), null);
-  const link = read('#rhythm=first&rate=9999&av=gone&sa=<b>&lead=1e9&view=inside', RHYTHMS, setup);
+  const link = read('#rhythm=first&rate=9999&av=gone&sa=<b>&lead=1e9&view=inside&echo=<svg>', RHYTHMS, setup);
   assert.deepEqual(link.settings, setup(rhythm('first')));
   assert.equal(link.lead, null);
   assert.equal(link.open, false);
+  assert.equal(link.echo, null);
 });
 
 test('quiz: four different answers, the right one among them, and the strip really is that rhythm', () => {

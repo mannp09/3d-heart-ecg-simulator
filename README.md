@@ -14,11 +14,12 @@ For learning only. It is a simplified model, not a medical device, and not medic
 
 - **Watch one beat slowly.** At a quarter or a twentieth of real speed you can see the atria fire, the AV node wait, and the ventricles light up from the inside. Tap anywhere on the trace to take the heart to that moment.
 - **Look from twelve leads.** Pick any limb or chest lead, or drag the blue arrow around the heart. Bundle branch blocks show V1 and V6 together, which is how they are read. The white arrow is the heart's electricity right now, and its shadow on the lead is the height of the trace.
+- **Slice it with ultrasound.** Pick one of the 28 standard views a doctor takes from inside the esophagus or stomach. The solid heart is cut where the beam goes, and the flat picture beside it shows the same cut as gray ultrasound or in color. Point at one and the same spot is marked in the other. Turn the angle and the probe yourself. Each view says how to get it, what has to be in it, and what it is for, once for a student and once for a doctor in practice.
 - **Break the wiring.** Tap the SA node, AV node, His bundle or either bundle branch, and slow it or block it. The name of the rhythm follows from what comes out.
 - **Go through thirteen rhythms.** Normal, fast and slow sinus, first-degree block, both kinds of second-degree block (Mobitz I, also called Wenckebach, and Mobitz II), complete block, left and right bundle branch block, an early ventricular beat, atrial fibrillation, ventricular tachycardia and ventricular fibrillation.
 - **Meet six small goals.** Catch the pause in the AV node, turn the trace upside down, drop a beat without blocking anything.
 - **Take the quiz.** Name the rhythm, and the answer marks the evidence on the strip, measured from that strip.
-- **Share it.** The address holds the rhythm, rate, wiring, lead and view.
+- **Share it.** The address holds the rhythm, rate, wiring, lead and view, with the ultrasound view too.
 
 ## How It Works
 
@@ -38,6 +39,12 @@ That one line gives first-degree block at 66 beats a minute and Mobitz I at 80, 
 
 **Fibrillation.** There is no map to follow. Each cube fires when a neighbor does, unless it is still resting. Patchy rest times break the waves and the pieces keep each other going.
 
+![The heart cut along its long axis, beside the same cut as an ultrasound picture with its labels](ultrasound.png)
+
+**The ultrasound.** A second, finer heart names every chamber, vessel, valve leaflet and wall. It is worked out once as a block of about 1.2 million distances, so the graphics card can cut it at any angle and at once. The probe has a place, a turn, a bend and an angle, the way a real one does, and the flat picture is simply what that plane goes through. Edges that face the beam echo brighter. The labels are read from the cut, not typed in for each view, and the tests check that every view really passes through what its card says is there. Both hearts keep the same beat, so an irregular rhythm is irregular here too.
+
+The views, their names, angles and contents follow the [2013 guideline on transesophageal echo by Hahn and others](https://doi.org/10.1016/j.echo.2013.07.009) from the American Society of Echocardiography and the Society of Cardiovascular Anesthesiologists. The words and every picture here are this project's own.
+
 ### Against Published Ranges
 
 | Measure | This heart, 72 a minute | Published |
@@ -54,6 +61,8 @@ Sources: [University of Utah ECG Learning Center](https://ecg.utah.edu/lesson/3)
 ### What It Leaves Out
 
 The heart is built from simple solids, not a scan. The body around it is treated as even and endless, and the chest leads come from a general table, so they are close, not exact. Muscle conducts the same in every direction. Speeds, delays and recovery times were chosen within a few times of published values and then adjusted so the healthy heart lands in the normal ranges, and two numbers set the height of the trace in millivolts. Backup and early beats do not travel up into the atria.
+
+The ultrasound shows shape and motion only: no blood flow, no shadows from bone or air, and no disease. Valves open and close with the squeeze, not with pressure. The probe was placed to get each cut on this heart, so its depth is not a guide for a real patient, and in the TG RV inflow-outflow view it sits farther forward and to the right than a real one could.
 
 ## Files
 
@@ -76,6 +85,11 @@ src/main.js    connects them
 | [`src/core/measure.js`](src/core/measure.js), [`naming.js`](src/core/naming.js), [`evidence.js`](src/core/evidence.js) | Intervals, names and the marks on a strip |
 | [`src/view/heart.js`](src/view/heart.js), [`materials.js`](src/view/materials.js), [`field.js`](src/view/field.js) | The heart on stage and how it lights up |
 | [`src/view/overlay.js`](src/view/overlay.js) | The leads around the heart and the electric arrow |
+| [`src/core/chambers.js`](src/core/chambers.js), [`leaflets.js`](src/core/leaflets.js) | The finer heart: named chambers, vessels, walls and valves |
+| [`src/core/probe.js`](src/core/probe.js), [`section.js`](src/core/section.js) | Where the probe points, and what the cut goes through |
+| [`src/core/volume.js`](src/core/volume.js) | That heart as a block of distances |
+| [`src/content/views.js`](src/content/views.js) | The 28 views and their words |
+| [`src/view/scan.js`](src/view/scan.js), [`scanner.js`](src/view/scanner.js), [`scan-look.js`](src/view/scan-look.js) | The two linked pictures |
 | [`src/view/trace.js`](src/view/trace.js) | The paper and the line |
 
 Plain JavaScript modules and [three.js](vendor/three/LICENSE), kept in the repository. No build step, and the page asks for nothing from other sites.
@@ -94,7 +108,7 @@ Any static server works. Opening the file directly does not, because browsers bl
 npm test
 ```
 
-The tests need Node 22 or newer and nothing else. They hold the healthy heart to the published ranges, check Einthoven's law on every rhythm, compare the ECG with a direct sum over every cube, confirm that each rhythm shows the signs its description claims, and make sure every challenge can be met.
+The tests need Node 22 or newer and nothing else. They hold the healthy heart to the published ranges, check Einthoven's law on every rhythm, compare the ECG with a direct sum over every cube, confirm that each rhythm shows the signs its description claims, make sure every challenge can be met, and cut the heart in all 28 ultrasound views to check what each one shows.
 
 ## License
 

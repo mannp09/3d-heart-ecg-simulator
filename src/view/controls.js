@@ -78,8 +78,10 @@ export class Controls {
 
   play(on) {
     this.session.playing = on;
-    $('play').classList.toggle('playing', on);
-    $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+    for (const id of ['play', 'scan-play']) {
+      $(id).classList.toggle('playing', on);
+      $(id).setAttribute('aria-label', on ? 'Pause' : 'Play');
+    }
     this.session.tell('time');
   }
 
