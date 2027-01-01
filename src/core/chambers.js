@@ -32,16 +32,16 @@ const WALL = { right: 4.4, atria: 3.4, vessel: 3 };
 const LINES = {
   'Ascending Aorta': [[...past(RINGS.AV, 0), 11], [...past(RINGS.AV, 9), 13.5], [-10, 41, 10, 12.5], [-11, 58, 7, 12.5], [-6, 71, 0, 12]],
   'Aortic Arch': [[-6, 71, 0, 12], [4, 78, -13, 11.5], [15, 77, -28, 11.2], [24, 69, -42, 11]],
-  'Descending Aorta': [[24, 69, -42, 11], [30, 54, -56, 10.8], [33, 30, -66, 10.6], [32, 0, -69, 10.4], [27, -40, -67, 10]],
+  'Descending Aorta': [[24, 69, -42, 11], [28, 54, -57, 10.8], [27, 30, -66, 10.6], [23, 0, -69, 10.4], [18, -40, -69, 10]],
   'Main Pulmonary Artery': [[...past(RINGS.PV, 0), 10.5], [...past(RINGS.PV, 8), 12], [16, 52, 7, 11.5], [19, 57, -5, 11]],
   'Right Pulmonary Artery': [[17, 56, -7, 9.5], [4, 54, -15, 9.3], [-18, 52, -19, 8.8], [-56, 50, -22, 7.4]],
   'Left Pulmonary Artery': [[19, 57, -5, 10], [30, 57, -20, 8.6], [41, 56, -32, 7.6], [56, 56, -40, 6.8]],
   'Superior Vena Cava': [[-36, 34, -9, 9], [-36, 52, -4, 8.5], [-35, 70, -2, 8.2], [-33, 90, -2, 8]],
   'Inferior Vena Cava': [[-34, 0, -17, 9.5], [-33, -18, -22, 10], [-31, -44, -26, 10]],
   'Coronary Sinus': [[-23, -5, -17, 5], [-9, -12, -31, 4.6], [10, -6, -40, 4], [28, 6, -40, 3], [38, 16, -34, 2.2]],
-  'Left Upper Pulmonary Vein': [[28, 33, -36, 7.4], [41, 36, -41, 6], [60, 38, -45, 5.4]],
+  'Left Upper Pulmonary Vein': [[27, 33, -36, 7.4], [41, 39, -35, 6], [60, 45, -29, 5.4]],
   'Left Lower Pulmonary Vein': [[27, 18, -42, 6.8], [40, 14, -48, 5.8], [58, 9, -51, 5.2]],
-  'Right Upper Pulmonary Vein': [[-13, 32, -34, 7.4], [-28, 38, -33, 6], [-56, 44, -31, 5.4]],
+  'Right Upper Pulmonary Vein': [[-13, 31, -34, 7.4], [-29, 36, -31, 6], [-56, 41, -22, 5.4]],
   'Right Lower Pulmonary Vein': [[-13, 18, -41, 6.8], [-28, 14, -44, 5.8], [-56, 10, -45, 5.2]],
   'Left Brachiocephalic Vein': [[-33, 86, -2, 7], [-15, 90, 11, 6.4], [6, 94, 9, 6.2], [36, 103, -4, 6]],
   'Brachiocephalic Artery': [[-7, 77, -2, 5], [-14, 90, -3, 4.6], [-22, 106, -3, 4.4]],
@@ -106,6 +106,8 @@ const aroundLeft = (x, y, z) => Math.min(Math.max(leftOuter(x, y, z), -4 - depth
 const [MOUTH] = LINES['Coronary Sinus'];
 const sinusWall = (x, y, z) => Math.min(2.6 - hollowTubes['Coronary Sinus'](x, y, z), Math.hypot(x - MOUTH[0], y - MOUTH[1], z - MOUTH[2]) - 8);
 
+const sinusDoor = (x, y, z) => Math.max(Math.hypot(x - MOUTH[0], y - MOUTH[1], z - MOUTH[2]) - 9.5, rightAtrium(x, y, z));
+
 // Around each inflow valve a shelf of tissue parts the atrium from the ventricle.
 const shelf = (ring) => (x, y, z) => {
   const s = beyond(ring, x, y, z);
@@ -165,6 +167,7 @@ export function space(x, y, z) {
   }
   const room = d;
   for (const door of doors) d = Math.min(d, door(x, y, z));
+  d = Math.min(d, sinusDoor(x, y, z));
   return { name: out && name.endsWith('Ventricle') ? out : name, d, room, side: red - blue };
 }
 

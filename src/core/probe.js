@@ -12,7 +12,7 @@ const mix = (a, b, turn) => {
 const back = (a) => a.map((v) => -v);
 
 /** The middle of the esophagus and stomach, from the throat down: the probe lies along it. */
-export const GULLET = [[2, 118, -44], [2, 96, -46], [2, 76, -49], [3, 52, -51], [4, 28, -56], [4, 6, -58], [3, -16, -58], [2, -36, -50]];
+export const GULLET = [[-2, 118, -46], [-3, 96, -48], [-5, 76, -50], [-7, 52, -52], [-7, 28, -57], [-4, 6, -59], [0, -16, -58], [2, -36, -50]];
 
 /**
  * Returns the plane as { at, right, down, facing }: the probe, the two

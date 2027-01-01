@@ -15,12 +15,14 @@ const WHOLE = { middle: new THREE.Vector3(3, 17, -12), tall: 205 };
 const LENS = 20; // degrees
 const near = Math.tan((LENS / 2) * (Math.PI / 180));
 const vec = (a) => new THREE.Vector3(...a);
-export const TOP = 16; // pixels kept above the fan
+const TOP = 16; // the least kept above the fan, in pixels
 /** And below it, for the ECG and the buttons. A small screen has no room for the ECG. */
 export const foot = (w) => (w < 420 ? 60 : 96);
 
 /** How big the picture is drawn, in pixels for each millimeter. */
 export const scaleFor = (w, h, deep) => Math.min((h - TOP - foot(w)) / deep, (w - 20) / (2 * deep * Math.SQRT1_2));
+/** Where the tip of the fan is. Room that is left over goes half above it and half below. */
+export const topFor = (w, h, deep) => TOP + Math.max(0, (h - TOP - foot(w) - deep * scaleFor(w, h, deep)) / 2);
 
 export class Scanner {
   constructor(canvas, { still = false } = {}) {
@@ -216,7 +218,7 @@ export class Scanner {
     const scale = scaleFor(w, h, this.deep);
     if (this.cut) {
       to.turn = this.fan.quaternion.clone().invert();
-      to.middle = vec(onPlane(this.plane, 0, (h / 2 - TOP) / scale));
+      to.middle = vec(onPlane(this.plane, 0, (h / 2 - topFor(w, h, this.deep)) / scale));
       to.far = h / scale / (2 * near);
       to.from = new THREE.Vector3(0, 0, 1);
     } else {
@@ -338,7 +340,7 @@ export class Scanner {
     const { w, h, renderer } = this;
     this.screen.uniforms.uPlain.value = plain ? 1 : 0;
     this.screen.uniforms.uTick.value = tick;
-    this.screen.uniforms.uView.value.set(w, h, TOP, scaleFor(w, h, this.deep));
+    this.screen.uniforms.uView.value.set(w, h, topFor(w, h, this.deep), scaleFor(w, h, this.deep));
     renderer.render(this.glass, this.camera);
     flat().drawImage(this.canvas, 0, 0, w, h);
     renderer.render(this.scene, this.camera);

@@ -127,8 +127,9 @@
     <section class="page" id="views" aria-labelledby="views-title">
       <div class="content">
         <h2 id="views-title">Slice It With Ultrasound</h2>
-        <p class="lede">A probe in the esophagus or the stomach looks at the heart from behind or below. Pick one of the 28 standard views to see where it cuts, and what that cut looks like on the screen.</p>
-
+        <p class="lede">A probe in the esophagus or the stomach looks at the heart from behind or below. These are the 28 standard views, with what to look at, what to measure and how it is written up.</p>
+      </div>
+      <div class="station">
         <div class="scan-bar">
           <div class="seg" id="scan-groups" role="group" aria-label="Where the probe is"></div>
           <div class="scan-step">
@@ -137,46 +138,40 @@
             <button class="round" id="scan-next" type="button" aria-label="Next view"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M9.5 6l6 6-6 6"/></svg></button>
           </div>
         </div>
-        <div class="scan-row" id="scan-row"><div class="scan-views" id="scan-views" role="group" aria-label="View"></div></div>
-        <div class="scan-line">
-          <p class="scan-title"><b id="scan-name"></b><span id="scan-range"></span></p>
-          <div class="seg" id="scan-level" role="group" aria-label="Who is reading"></div>
-        </div>
+        <div class="reel" id="scan-views" role="group" aria-label="View"></div>
 
-        <div class="scan">
-          <div class="scan-pane">
-            <canvas id="scan-solid" tabindex="0" role="img" aria-label="The heart in 3D with the probe and its plane. Drag sideways or use the arrow keys to turn it."></canvas>
-            <p class="stage-note" id="scan-note" role="status">Shaping the heart</p>
-            <div class="scan-tools"><div class="seg" id="scan-cut" role="group" aria-label="The heart"></div><p class="scan-key" aria-hidden="true"><span>Left<i> Of Screen</i></span><span>Right<i> Of Screen</i></span></p></div>
-          </div>
-          <div class="scan-pane">
-            <canvas id="scan-flat" role="img" aria-label="The same cut as the ultrasound screen shows it"></canvas>
-            <div class="scan-tools">
-              <div class="seg" id="scan-look" role="group" aria-label="The picture"></div>
-              <button class="pill" id="scan-labels" type="button" aria-pressed="true">Labels</button>
+        <div class="desk">
+          <div class="scan">
+            <div class="scan-pane">
+              <canvas id="scan-solid" tabindex="0" role="img" aria-label="The heart in 3D with the probe and its plane. Drag sideways or use the arrow keys to turn it."></canvas>
+              <p class="stage-note" id="scan-note" role="status">Shaping the heart</p>
+              <div class="scan-tools"><div class="seg" id="scan-cut" role="group" aria-label="The heart"></div><p class="scan-key" aria-hidden="true"><span>Left</span><span>Right</span></p></div>
+            </div>
+            <div class="scan-pane">
+              <canvas id="scan-flat" role="img" aria-label="The same cut as the ultrasound screen shows it"></canvas>
+              <div class="scan-tools">
+                <div class="seg" id="scan-look" role="group" aria-label="The picture"></div>
+                <button class="pill" id="scan-labels" type="button" aria-pressed="true">Labels</button>
+              </div>
             </div>
           </div>
+          <div class="scan-under">
+            <div class="scan-moves">
+              <button class="round primary" id="scan-play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5.5v13l11-6.5z"/><path class="icon-pause" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg></button>
+              <label class="slide"><span>Angle <output id="scan-angle-out"></output></span><input type="range" id="scan-angle" min="0" max="180" step="1"></label>
+              <label class="slide"><span>Turn The Probe <output id="scan-turn-out"></output></span><input type="range" id="scan-turn" min="-45" max="45" step="1"></label>
+              <button class="pill" id="scan-reset" type="button">Reset</button>
+            </div>
+            <p class="scan-says" id="scan-says" role="status"></p>
+            <div class="scan-see" id="scan-see" role="group" aria-label="Structures in this view"></div>
+          </div>
+          <aside class="sheet" aria-label="About this view">
+            <header class="sheet-head"><h3 id="scan-name"></h3><p id="scan-range"></p></header>
+            <div class="seg reads" id="sheet-tabs" role="tablist" aria-label="About this view"></div>
+            <div class="sheet-body" id="sheet-body" role="tabpanel" tabindex="0"></div>
+          </aside>
         </div>
-        <p class="scan-says" id="scan-says" role="status"></p>
-
-        <div class="scan-moves">
-          <button class="round primary" id="scan-play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5.5v13l11-6.5z"/><path class="icon-pause" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg></button>
-          <label class="slide"><span>Angle <output id="scan-angle-out"></output></span><input type="range" id="scan-angle" min="0" max="180" step="1"></label>
-          <label class="slide"><span>Turn The Probe <output id="scan-turn-out"></output></span><input type="range" id="scan-turn" min="-45" max="45" step="1"></label>
-          <button class="pill" id="scan-reset" type="button">Reset</button>
-        </div>
-
-        <section class="card scan-find">
-          <h3>Find These</h3>
-          <div class="scan-see" id="scan-see"></div>
-        </section>
-        <div class="scan-words" id="scan-words">
-          <section class="card" id="scan-what-card"><h3>About This View</h3><p id="scan-what"></p></section>
-          <section class="card" id="scan-tip-card"><h3 id="scan-tip-title"></h3><p id="scan-tip"></p></section>
-          <section class="card" id="scan-check-card"><h3>Use It For</h3><ul id="scan-check"></ul></section>
-          <section class="card" id="scan-how-card"><h3>Get The View</h3><ol id="scan-how"></ol></section>
-        </div>
-        <p class="note">The orange edge is the left of the screen and the blue edge is the right, in both pictures. Views, angles and structures follow the <span id="scan-source"></span>. The picture is worked out from this model, not recorded from a patient. Real ones vary, and are harder to read. For learning only, not for use on patients.</p>
+        <p class="note">The orange edge is the left of the screen and the blue edge is the right, in both pictures. Views, angles and structures follow the <a href="https://doi.org/10.1016/j.echo.2013.07.009">2013 guideline on transesophageal echo by Hahn and others</a>. The picture is worked out from this model, not recorded from a patient. Real ones vary, and are harder to read. For learning only, not for use on patients.</p>
       </div>
     </section>
 

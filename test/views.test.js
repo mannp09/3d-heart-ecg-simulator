@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { GROUPS, VIEWS, view } from '../src/content/views.js';
+import { GROUPS, SOURCES, VIEWS, view } from '../src/content/views.js';
 import { depth, flesh, inLeft, outer, RINGS, space, squeeze, UNDER } from '../src/core/chambers.js';
 import { LEAFLETS, openness, swing, VALVES } from '../src/core/leaflets.js';
 import { onPicture, onPlane, plane } from '../src/core/probe.js';
 import { add, dot } from '../src/core/shapes.js';
-import { cross, find } from '../src/core/section.js';
+import { atRest, cross, find, moved } from '../src/core/section.js';
 import { near } from './kit.js';
 
 const found = Object.fromEntries(VIEWS.map((v) => [v.id, find(plane(v.probe), v.deep)]));
@@ -22,6 +23,7 @@ test('there are the 28 views of the 2013 guideline, each at an angle inside its 
 test('every view really cuts through what it says it shows', () => {
   for (const { id, see } of VIEWS) for (const name of see) {
     if (name in VALVES) assert.ok(found[id].valves[name], `${id}: ${VALVES[name].name}`);
+    else if (name.endsWith('Papillary Muscle')) assert.ok(found[id].muscles.some((m) => m.name === name), `${id}: ${name}`);
     else assert.ok(spot(id, name), `${id}: ${name}`);
   }
 });
@@ -151,4 +153,23 @@ test('a leaflet cut by a plane gives lines that lie on it', () => {
   assert.ok(lines.length > 10);
   for (const [x, y] of lines) assert.ok(Number.isFinite(x) && Number.isFinite(y));
   assert.ok(depth(...RINGS.MV.at) < 1 && flesh(0, 200, 0) > 0);
+});
+
+test('each step that lights something up names a structure of its view, and there is one reading, not two', () => {
+  const at = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  for (const { id, read, see } of VIEWS) for (const { look, say } of read) {
+    assert.ok(look === null || see.includes(look), `${id}: ${look}`);
+    assert.ok(say.length > 8 && say.length < 130, `${id}: ${say}`);
+  }
+  for (const { id, measure, write, watch, how, next, hook, shows } of VIEWS) {
+    assert.ok(measure.length && measure.every(({ name, normal, alarm, from }) => name && normal && alarm && from.every((key) => SOURCES[key])), id);
+    assert.ok(write.normal && write.finding && watch.length && how.length && next && hook && shows, id);
+  }
+  for (const file of ['index.html', 'README.md', 'src/view/scan.js', 'src/content/views.js']) assert.ok(!/practicing|\bstudents?\b/i.test(at(file)), file);
+});
+
+test('names and pointer ride with the beat, and come back to the same place', () => {
+  for (const p of [[20, 0, 20], [-20, 10, 10], [10, -30, 30]]) for (const pull of [[0, 0], [0, 1], [0.4, 0.6]]) {
+    assert.ok(Math.hypot(...atRest(moved(p, pull), pull).map((v, i) => v - p[i])) < 0.6);
+  }
 });

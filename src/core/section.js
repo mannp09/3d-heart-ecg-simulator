@@ -1,7 +1,7 @@
 // What a cut goes through. Nothing here knows which view it is: names, walls
 // and leaflets are read off the plane.
 
-import { atria, depth, inLeft, MIDDLE, outer, PAPILLARY, space, TIP, ventricles, wallName } from './chambers.js';
+import { atria, depth, inLeft, MIDDLE, outer, PAPILLARY, space, squeeze, TIP, ventricles, wallName } from './chambers.js';
 import { LEAFLETS, scallop, swing } from './leaflets.js';
 import { HALF, inFan, onPicture, onPlane } from './probe.js';
 import { add } from './shapes.js';
@@ -28,22 +28,45 @@ export function cross(plane, leaf, open, pull) {
 
 const long = (lines) => lines.reduce((sum, [a, b, c, d]) => sum + Math.hypot(c - a, d - b), 0);
 
+/**
+ * How far each cell of a map of names is from the nearest cell with another
+ * name. Where two vessels run into each other, each is then named in its own part.
+ */
+function roominess(map, wide) {
+  const far = map.map((name) => (name ? 1e3 : 0));
+  const near = [[-1, 1], [-wide, 1], [-wide - 1, Math.SQRT2], [-wide + 1, Math.SQRT2]];
+  const pass = (from, to, by) => {
+    for (let n = from; n !== to; n += by) if (map[n]) for (const [step, size] of near) {
+      const m = n + step * by;
+      far[n] = Math.min(far[n], (map[m] === map[n] ? far[m] : 0) + size);
+    }
+  };
+  pass(0, map.length, 1);
+  pass(map.length - 1, -1, -1);
+  return far;
+}
+
 /** Every space, valve and wall in the picture: { name, area, x, y }, with x and y at a good place for a label. */
 export function find(plane, deep, step = 2) {
   const n = Math.ceil(deep / step), side = Math.ceil((deep * Math.sin((HALF * Math.PI) / 180)) / step);
   const spaces = new Map();
+  const wide = side * 2 + 3, map = new Array(wide * (n + 3)).fill(null);
+  const cell = (i, j) => i + side + 1 + wide * (j + 1);
   for (let j = 0; j <= n; j++) for (let i = -side; i <= side; i++) {
+    if (!inFan(i * step, j * step, deep)) continue;
+    const { name, room } = space(...onPlane(plane, i * step, j * step));
+    if (room < 0) map[cell(i, j)] = name;
+  }
+  const inside = roominess(map, wide);
+  for (let j = 0; j <= n; j++) for (let i = -side; i <= side; i++) {
+    const at = cell(i, j), name = map[at];
+    if (!name) continue;
     const [x, y] = [i * step, j * step];
-    if (!inFan(x, y, deep)) continue;
-    const p = onPlane(plane, x, y);
-    const { name, room: wide } = space(...p);
-    if (wide >= 0) continue;
     const had = spaces.get(name) ?? { name, area: 0, x, y, room: -99 };
     had.area += step * step;
-    // The roomiest spot, away from the edges of the fan.
-    const edge = Math.min((y * Math.SQRT1_2 - Math.abs(x) * Math.SQRT1_2), deep - Math.hypot(x, y));
-    let room = Math.min(-wide, edge * 2.5);
-    if (name.endsWith('Ventricle')) room -= Math.max(Math.abs(depth(...p) - 34) - 4, 0) * 0.5; // a ventricle is named clear of its valve
+    let room = inside[at] * step;
+    if (name.endsWith('Ventricle')) room -= Math.max(Math.abs(depth(...onPlane(plane, x, y)) - 34) - 4, 0) * 0.5; // a ventricle is named clear of its valve
+    room -= Math.abs(x) * 0.02; // of equal spots, the one nearest the middle
     if (room > had.room) Object.assign(had, { x, y, room });
     spaces.set(name, had);
   }
@@ -83,7 +106,9 @@ function walls(plane, deep) {
       found.push({ name, n: 1, x: i, y: j });
     }
   }
-  return found.filter(({ n }) => n >= 5).map(({ name, n, x, y }) => ({ name, n, x: x / n, y: y / n }));
+  const named = found.filter(({ n }) => n >= 5).map(({ name, n, x, y }) => ({ name, n, x: x / n, y: y / n }));
+  // Where the cut runs along the border of two walls, the one it mostly follows gives the name.
+  return named.filter((w) => !named.some((o) => o.n > w.n && Math.hypot(o.x - w.x, o.y - w.y) < 18));
 }
 
 function muscles(plane, deep) {
@@ -97,6 +122,21 @@ function muscles(plane, deep) {
     }
     return best ? [best] : [];
   });
+}
+
+/** The resting point that the beat has moved to p. The names all belong to the heart at rest. */
+export function atRest(p, pull = [0, 0]) {
+  let q = p;
+  for (let k = 0; k < 6; k++) {
+    const { V, A } = squeeze(...q);
+    q = p.map((v, i) => v - V[i] * pull[1] - A[i] * pull[0]);
+  }
+  return q;
+}
+/** And where a resting point has gone. */
+export function moved(p, pull = [0, 0]) {
+  const { V, A } = squeeze(...p);
+  return p.map((v, i) => v + V[i] * pull[1] + A[i] * pull[0]);
 }
 
 /** What is at one point of the heart, in words. */

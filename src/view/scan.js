@@ -3,26 +3,33 @@
 // beat and one pointer.
 
 import { SHORT } from '../content/names.js';
-import { FIRST, GROUPS, GUIDELINE, view, VIEWS } from '../content/views.js';
-import { LEAFLETS, openness, VALVES } from '../core/leaflets.js';
+import { FIRST, GROUPS, SOURCES, view, VIEWS } from '../content/views.js';
+import { LEAFLETS, openness, scallop, VALVES } from '../core/leaflets.js';
 import { trace } from '../core/leads.js';
-import { inFan, onPlane, plane } from '../core/probe.js';
-import { cross, find, nameAt } from '../core/section.js';
+import { inFan, onPicture, onPlane, plane } from '../core/probe.js';
+import { atRest, cross, find, moved, nameAt } from '../core/section.js';
 import { DT } from '../core/strip.js';
 import { $, choices, fill, make, paper } from './dom.js';
 import { EDGES } from './scan-look.js';
-import { scaleFor, Scanner, TOP } from './scanner.js';
+import { scaleFor, Scanner, topFor } from './scanner.js';
+import { Sheet } from './sheet.js';
 import { curve } from './trace.js';
 
 const SPAN = 2200; // milliseconds of ECG under the picture
 
 export class Scan {
   constructor(session, { still, pull, onPlay, onPick }) {
-    Object.assign(this, { session, pull, onPick, still, look: 'gray', labels: true, level: 'student', at: null, held: null, tick: 0, touch: matchMedia('(pointer: coarse)').matches });
+    Object.assign(this, { session, pull, onPick, still, look: 'gray', labels: true, at: null, held: null, tick: 0, touch: matchMedia('(pointer: coarse)').matches });
     this.flat = $('scan-flat');
     this.solid = $('scan-solid');
     this.pressGroup = choices($('scan-groups'), GROUPS.map(({ id, name, full }) => ({ id, name, label: `${full} views` })), (id) => this.pick(VIEWS.find((v) => v.group === id).id));
     this.pressView = choices($('scan-views'), VIEWS.map(({ id, short, name }) => ({ id, name: short, label: name })), (id) => this.pick(id));
+    [...$('scan-views').children].forEach((button, k) => {
+      // One tile of the sheet of small pictures, which is 7 across and 4 down.
+      const tile = make('i');
+      tile.style.backgroundPosition = `${((k % 7) / 6) * 100}% ${(Math.floor(k / 7) / 3) * 100}%`;
+      button.prepend(tile);
+    });
     for (const group of GROUPS) {
       const box = make('optgroup');
       box.label = group.full;
@@ -43,10 +50,7 @@ export class Scan {
       this.pressLook(id);
       this.redraw();
     });
-    this.pressLevel = choices($('scan-level'), [{ id: 'student', name: 'Student' }, { id: 'doctor', name: 'Practicing' }], (id) => {
-      this.level = id;
-      this.words();
-    });
+    this.sheet = new Sheet($('sheet-tabs'), $('sheet-body'), { sources: SOURCES, onLook: (key) => this.point(key && this.place(key), key) });
     $('scan-labels').addEventListener('click', () => {
       this.labels = !this.labels;
       $('scan-labels').setAttribute('aria-pressed', String(this.labels));
@@ -58,10 +62,12 @@ export class Scan {
     $('scan-play').addEventListener('click', onPlay);
 
     for (const canvas of [this.flat, this.solid]) {
-      const point = (e) => this.point(canvas === this.flat ? this.onFlat(e) : this.scanner?.under(e));
+      // A picked name stays lit while the pointer is beside the pictures.
+      const hover = (at) => (at || !this.held) && this.point(at);
+      const point = (e) => hover(canvas === this.flat ? this.onFlat(e) : this.scanner?.under(e));
       canvas.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && !e.buttons && point(e));
       canvas.addEventListener('pointerdown', (e) => (canvas === this.flat || e.pointerType === 'mouse') && point(e));
-      canvas.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && this.point(null));
+      canvas.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && hover(null));
     }
     this.solid.addEventListener('keydown', (e) => {
       const turn = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key];
@@ -69,9 +75,6 @@ export class Scan {
       e.preventDefault();
       this.scanner.nudge(...turn);
     });
-    const link = make('a', '', GUIDELINE.name);
-    link.href = GUIDELINE.url;
-    $('scan-source').append(link);
     new ResizeObserver(() => this.redraw()).observe(this.flat);
     this.pressLook(this.look);
     this.pressCut(true);
@@ -102,12 +105,12 @@ export class Scan {
     this.pressView(id);
     this.pressGroup(this.view.group);
     for (const [k, button] of [...$('scan-views').children].entries()) button.hidden = VIEWS[k].group !== this.view.group;
-    const row = $('scan-row'), chip = $('scan-views').children[VIEWS.indexOf(this.view)];
+    const row = $('scan-views'), chip = row.children[VIEWS.indexOf(this.view)];
     row.scrollTo({ left: chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: this.still ? 'auto' : 'smooth' });
     $('scan-pick').value = id;
     this.held = null;
+    this.sheet.show(this.view);
     this.set({ angle: this.view.probe.angle, turn: 0 }, true, true);
-    this.words();
     this.onPick(id);
   }
 
@@ -159,20 +162,6 @@ export class Scan {
     this.redraw();
   }
 
-  words() {
-    const { what, how, check, student, doctor } = this.view;
-    this.pressLevel(this.level);
-    $('scan-what').textContent = what;
-    const items = (box, list) => $(box).replaceChildren(...list.map((text) => make('li', '', text)));
-    items('scan-how', how);
-    items('scan-check', check);
-    $('scan-tip-title').textContent = this.level === 'student' ? 'Remember It' : 'At The Bedside';
-    $('scan-tip').textContent = this.level === 'student' ? student : doctor;
-    // What each reader needs comes first.
-    const order = this.level === 'student' ? ['what', 'tip', 'check', 'how'] : ['tip', 'check', 'how', 'what'];
-    $('scan-words').append(...order.map((part) => $(`scan-${part}-card`)));
-  }
-
   /** Everything in the cut, the view's own structures first: { key, name, x, y, own }. */
   things() {
     const { spaces, valves, muscles, scallops } = this.found;
@@ -183,12 +172,12 @@ export class Scan {
         const size = parts.reduce((s, p) => s + p.length, 0);
         const at = (k) => parts.reduce((s, p) => s + p[k] * p.length, 0) / size;
         const names = key === 'MV' ? [...new Set(scallops.map((s) => s.name))].sort() : [];
-        return { key, name: VALVES[key].name, more: names.join(', '), x: at('x'), y: at('y'), area: 400, valve: true };
+        return { key, name: VALVES[key].name, more: names.join(', '), x: at('x'), y: at('y'), area: 400, valve: key };
       }),
       ...muscles.map(({ name, x, y }) => ({ key: name, name, x, y, area: 90 })),
     ];
     const rank = (t) => (own.includes(t.key) ? own.indexOf(t.key) : 100 - Math.min(t.area, 9000) / 1000);
-    return all.map((t) => ({ ...t, own: own.includes(t.key) })).filter((t) => t.own || t.area >= 80).sort((a, b) => rank(a) - rank(b));
+    return all.map((t) => ({ ...t, own: own.includes(t.key) })).filter((t) => t.own || (t.area >= 120 && !t.valve)).sort((a, b) => rank(a) - rank(b));
   }
 
   /** The structures as buttons. One that has left the picture stays, but goes dim. */
@@ -225,24 +214,35 @@ export class Scan {
   onFlat({ clientX, clientY }) {
     const box = this.flat.getBoundingClientRect();
     const scale = scaleFor(box.width, box.height, this.view.deep);
-    const at = [(clientX - box.left - box.width / 2) / scale, (clientY - box.top - TOP) / scale];
+    const at = [(clientX - box.left - box.width / 2) / scale, (clientY - box.top - topFor(box.width, box.height, this.view.deep)) / scale];
     return inFan(...at, this.view.deep) ? at : null;
   }
 
   /** Mark one point in both pictures, and say what it is. */
   point(at, key = null) {
-    if (!at && !key && this.held) return;
     this.at = at;
     this.held = key;
     for (const button of $('scan-see').children) button.setAttribute('aria-pressed', String(button.dataset.key === key));
+    this.sheet.mark(key);
     this.scanner?.mark(at);
     let says = '';
     if (at) {
       const named = key && this.shown.find((t) => t.key === key);
-      says = named ? named.name : nameAt(onPlane(this.plane, ...at));
+      says = named ? (named.more ? `${named.name}, ${named.more}` : named.name) : this.under(at);
     }
     $('scan-says').textContent = says || (this.touch ? 'Tap the lower picture to mark the same spot on the heart.' : 'Point at either picture. The same spot is marked in both.');
     this.redraw();
+  }
+
+  /** The name of what is at a point of the picture right now, in the middle of the beat or not. */
+  under(at) {
+    const pull = this.pull();
+    const leaf = (this.edges ?? []).find(({ line: [a, b, c, d] }) => {
+      const [u, v] = [c - a, d - b], t = Math.min(1, Math.max(0, ((at[0] - a) * u + (at[1] - b) * v) / (u * u + v * v || 1)));
+      return Math.hypot(a + u * t - at[0], b + v * t - at[1]) < 1.8;
+    });
+    if (leaf) return `${VALVES[leaf.leaf.valve].name}${leaf.leaf.valve === 'PV' ? '' : `, ${leaf.leaf.valve === 'MV' ? scallop(leaf.leaf, leaf.line[4]) : leaf.leaf.valve === 'AV' ? `${leaf.leaf.name === 'Non' ? 'Non-Coronary' : `${leaf.leaf.name} Coronary`} Cusp` : `${leaf.leaf.name} Leaflet`}`}`;
+    return nameAt(atRest(onPlane(this.plane, ...at), pull));
   }
 
   redraw() {
@@ -270,7 +270,8 @@ export class Scan {
   over({ c, w, h }, pull) {
     const { plane: P, view: { deep }, look } = this;
     const scale = scaleFor(w, h, deep);
-    const at = (x, y) => [w / 2 + x * scale, TOP + y * scale];
+    const top = topFor(w, h, deep);
+    const at = (x, y) => [w / 2 + x * scale, top + y * scale];
     const small = w < 420;
     c.save();
     c.beginPath();
@@ -281,7 +282,8 @@ export class Scan {
     c.lineCap = c.lineJoin = 'round';
     const open = openness(pull[1]);
     c.beginPath();
-    for (const leaf of LEAFLETS) for (const [x1, y1, x2, y2] of cross(P, leaf, open[leaf.valve], pull)) {
+    this.edges = LEAFLETS.flatMap((leaf) => cross(P, leaf, open[leaf.valve], pull).map((line) => ({ leaf, line })));
+    for (const { line: [x1, y1, x2, y2] } of this.edges) {
       c.moveTo(...at(x1, y1));
       c.lineTo(...at(x2, y2));
     }
@@ -318,7 +320,8 @@ export class Scan {
 
     this.dial(c, w - (small ? 34 : 46), small ? 26 : 32, small ? 18 : 24);
     if (!small) this.ecg(c, w, h);
-    if (this.labels) this.names(c, at, w, small);
+    if (this.labels) this.names(c, at, w, small, pull);
+    if (this.at && !this.held) $('scan-says').textContent = this.under(this.at); // the beat may have moved something else here
     if (this.at && !(this.held && this.labels)) { // a held name is its own mark
       const [x, y] = at(...this.at);
       c.beginPath();
@@ -331,18 +334,28 @@ export class Scan {
     }
   }
 
-  names(c, at, w, small) {
+  /** Each name is given its place on the heart at rest, and then rides along with the beat. */
+  names(c, at, w, small, pull) {
     c.font = `700 ${small ? 11 : 13}px Manrope, system-ui, sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const tall = small ? 8 : 10;
     const taken = [], labels = [];
     // Valves are small, so they get their places first. What the view is for is never left out.
-    const order = this.shown.filter(({ own, area }) => own || (!small && area >= 160)).sort((a, b) => b.own - a.own || Boolean(b.valve) - Boolean(a.valve));
+    const order = this.shown.filter(({ own, area }) => own || (!small && area >= 240)).sort((a, b) => b.own - a.own || Boolean(b.valve) - Boolean(a.valve));
+    // The aortic valve face on: each cusp gets its own letter.
+    const cusps = this.found.valves.AV ?? [];
+    const faceOn = cusps.length === 3 && Math.min(...cusps.map(({ length }) => length)) > 8;
+    if (faceOn) {
+      order.splice(0, order.length, ...order.filter(({ key }) => key !== 'AV' && key !== 'Ascending Aorta'));
+      order.unshift(...cusps.map(({ name, x, y }) => ({ key: 'AV', name: `${name} Cusp`, x, y, own: true })));
+    }
     for (const { key, name, x, y, own, valve } of order) {
-      const text = SHORT[name], half = c.measureText(text).width / 2 + 5;
+      const text = SHORT[name] ?? name[0], half = c.measureText(text).width / 2 + 5;
       const [ax, ay] = at(x, y);
-      const up = valve ? tall + 3 : 0; // beside the leaflets, not on them
+      const up = valve ? tall * 2.1 : 0; // beside the leaflets, not on them
+      const [mx, my] = onPicture(this.plane, moved(onPlane(this.plane, x, y), pull));
+      const ride = [at(mx, my)[0] - ax, at(mx, my)[1] - ay];
       const steps = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [0, -2], [2, 0], [-2, 0], [0, 3], [0, -3]];
       let place = null;
       for (const [i, j] of own ? steps : steps.slice(0, 5)) {
@@ -353,7 +366,17 @@ export class Scan {
       }
       if (!place) continue;
       taken.push(place);
-      labels.push({ text, held: this.held === key, place, far: Math.hypot(place[0] - ax, place[1] - ay + up) > tall * 2.6 && [ax, ay] });
+      const now = [place[0] + ride[0], place[1] + ride[1], place[2], place[3]];
+      let far = Math.hypot(place[0] - ax, place[1] - ay + up) > tall * 2.6 && [ax + ride[0], ay + ride[1]];
+      if (valve) {
+        // A valve's name points at the nearest bit of its leaflets.
+        let best = 1e9;
+        for (const { leaf, line } of this.edges) if (leaf.valve === valve) {
+          const p = at((line[0] + line[2]) / 2, (line[1] + line[3]) / 2), d = Math.hypot(p[0] - now[0], p[1] - now[1]);
+          if (d < best) [best, far] = [d, p];
+        }
+      }
+      labels.push({ text, held: this.held === key, place: now, far });
     }
     for (const { far, place } of labels) if (far) {
       c.beginPath();
@@ -381,13 +404,13 @@ export class Scan {
     c.arc(x, y, r, 0, Math.PI);
     c.closePath();
     c.stroke();
-    // 0 is on the right side of the dial and 180 on the left, as on the machine.
+    // 0 is on the left of the dial, 90 at the bottom and 180 on the right, as in the guideline.
     const turn = (this.angle * Math.PI) / 180;
     c.strokeStyle = '#fff';
     c.lineWidth = 2;
     c.beginPath();
     c.moveTo(x, y);
-    c.lineTo(x + Math.cos(turn) * r, y + Math.sin(turn) * r);
+    c.lineTo(x - Math.cos(turn) * r, y + Math.sin(turn) * r);
     c.stroke();
     c.fillStyle = '#fff';
     c.font = '700 12px Manrope, system-ui, sans-serif';

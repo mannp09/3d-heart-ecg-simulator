@@ -167,7 +167,7 @@ test('the page asks for nothing from outside, and has no inline code or styles',
   const html = readFileSync(new URL('index.html', root), 'utf8');
   assert.match(html, /default-src 'none'/);
   assert.ok(!/ style=| on[a-z]+=|<style|<script(?! type="module" src="src)/.test(html));
-  for (const [, url] of html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)) assert.match(url, /^https:\/\/(github\.com\/mannp09|mannp\.com)/);
+  for (const [, url] of html.matchAll(/(?:src|href)="(https?:[^"]+)"/g)) assert.match(url, /^https:\/\/(github\.com\/mannp09|mannp\.com|doi\.org\/10\.)/);
   const files = ['core', 'view', 'content'].flatMap((dir) => readdirSync(new URL(`src/${dir}/`, root)).map((name) => `src/${dir}/${name}`));
   for (const file of files) {
     const text = readFileSync(new URL(file, root), 'utf8');
